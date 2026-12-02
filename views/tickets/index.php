@@ -33,6 +33,12 @@
                         <div>
                             <h3 style="font-size:1.05rem; font-weight:700; color:var(--charcoal);"><?= htmlspecialchars($t['event_name']) ?></h3>
                             <p style="font-size:0.78rem; color:var(--muted); margin-top:2px;"><?= htmlspecialchars($t['organizer_name'] ?? '') ?></p>
+                            <?php if (!empty($t['category_name'])): ?>
+                            <p style="font-size:0.78rem; color:var(--muted); margin-top:2px;">Category: <strong><?= htmlspecialchars($t['category_name']) ?></strong></p>
+                            <?php endif; ?>
+                            <?php if ($t['status'] === 'pending' && !empty($t['expires_at'])): ?>
+                            <p style="font-size:0.74rem; color:#B45309; margin-top:2px;">Pay before <?= date('d M Y, H:i', strtotime($t['expires_at'])) ?> or this order is cancelled.</p>
+                            <?php endif; ?>
                         </div>
                         <span style="background:<?= $statusColor['bg'] ?>;color:<?= $statusColor['text'] ?>;font-size:0.67rem;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;">
                             <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:<?= $statusColor['dot'] ?>;margin-right:4px;vertical-align:middle;"></span>
@@ -57,7 +63,7 @@
                             <p style="font-family:monospace; font-weight:700; color:var(--terracotta); font-size:0.88rem; letter-spacing:0.04em;"><?= htmlspecialchars($t['ticket_code']) ?></p>
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
-                            <span style="font-family:'Playfair Display',serif;font-weight:700;color:var(--forest);font-size:1rem;">Rp <?= number_format($t['price'] * ($t['qty'] ?? 1), 0, ',', '.') ?></span>
+                            <span style="font-family:'Playfair Display',serif;font-weight:700;color:var(--forest);font-size:1rem;">Rp <?= number_format(($t['category_price'] ?? $t['price']) * ($t['qty'] ?? 1), 0, ',', '.') ?></span>
                             <a href="/event_ticketing/public/index.php?controller=ticket&action=detail&id=<?= $t['id'] ?>" class="btn-terra" style="padding:5px 14px;font-size:0.78rem;">
                                 View Ticket →
                             </a>

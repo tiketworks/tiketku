@@ -1,5 +1,6 @@
 <?php ob_start();
-$prefill_event_id = $_GET['event_id'] ?? null;
+$prefill_event_id    = $event_id ?? ($_GET['event_id'] ?? null);
+$prefill_category_id = $_POST['category_id'] ?? null;
 ?>
 <div style="max-width:700px;margin:0 auto;">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;font-size:0.78rem;color:var(--muted);">
@@ -51,6 +52,13 @@ $prefill_event_id = $_GET['event_id'] ?? null;
                         <span style="color:var(--muted);">📍 <strong id="previewVenue" style="color:var(--ink);"></strong></span>
                         <span style="font-weight:800;color:var(--blue-mid);" id="previewPrice"></span>
                     </div>
+                </div>
+
+                <!-- ─── Ticket category ─── -->
+                <div id="categoryBox" style="display:none;">
+                    <label class="form-label">Ticket Category</label>
+                    <select name="category_id" id="categorySelect" class="form-input" onchange="applyPrice()"></select>
+                    <p id="categoryHint" style="font-size:0.73rem;color:var(--muted);margin-top:5px;"></p>
                 </div>
 
                 <!-- ─── QTY PICKER ─── -->
@@ -140,12 +148,12 @@ $prefill_event_id = $_GET['event_id'] ?? null;
                 </div>
 
                 <div class="alert-info">
-                    Ticket status <strong>Pending</strong> until the admin verifies the payment.
+                    Ticket status <strong>Pending</strong> until the admin verifies the payment. Unpaid orders are cancelled automatically after <strong>24 hours</strong> and the quota is released.
                 </div>
 
                 <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:4px;border-top:1px solid var(--border);">
                     <a href="?controller=event&action=index" class="btn-ghost">Back</a>
-                    <button type="submit" class="btn-primary" style="padding:0.65rem 2rem;">
+                    <button type="submit" id="submitBtn" class="btn-primary" style="padding:0.65rem 2rem;">
                         Order Confirmation →
                     </button>
                 </div>
@@ -155,6 +163,13 @@ $prefill_event_id = $_GET['event_id'] ?? null;
 </div>
 
 <script>
+// ── Data from the server ──
+const CATS = <?= json_encode($categoriesByEvent ?? new stdClass(), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+const PREFILL_CAT = <?= json_encode($prefill_category_id !== null ? (int) $prefill_category_id : null) ?>;
+window._unitPrice = 0;
+window._eventPrice = 0;
+window._maxQty = 10;
+
 // ── Event preview ──
 function updatePreview() {
     const sel = document.getElementById('eventSelect');
@@ -163,23 +178,88 @@ function updatePreview() {
     if (opt.value) {
         document.getElementById('previewDate').textContent  = opt.dataset.date;
         document.getElementById('previewVenue').textContent = opt.dataset.venue;
-        window._unitPrice = parseInt(opt.dataset.price) || 0;
-        document.getElementById('previewPrice').textContent = 'Rp ' + window._unitPrice.toLocaleString('id-ID');
+        window._eventPrice = parseInt(opt.dataset.price) || 0;
         box.style.display = 'flex';
+        loadCategories(opt.value);
     } else {
         box.style.display = 'none';
-        window._unitPrice = 0;
+        window._eventPrice = 0;
+        loadCategories('');
     }
+    applyPrice();
+}
+
+// ── Category dropdown for the chosen event ──
+function loadCategories(eventId) {
+    const cats = (CATS && CATS[eventId]) ? CATS[eventId] : [];
+    const box  = document.getElementById('categoryBox');
+    const sel  = document.getElementById('categorySelect');
+    sel.innerHTML = '';
+    if (!cats.length) {
+        box.style.display = 'none';
+        sel.required = false;
+        return;
+    }
+    box.style.display = 'block';
+    sel.required = true;
+    sel.add(new Option('— Select a Category —', ''));
+    cats.forEach(function (c) {
+        const label = c.name + ' — Rp ' + c.price.toLocaleString('id-ID') +
+                      (c.available > 0 ? ' (' + c.available + ' left)' : ' (sold out)');
+        const o = new Option(label, c.id);
+        o.disabled = c.available <= 0;
+        o.dataset.price = c.price;
+        o.dataset.available = c.available;
+        sel.add(o);
+    });
+    if (PREFILL_CAT) {
+        sel.value = String(PREFILL_CAT);
+        if (sel.value !== String(PREFILL_CAT)) sel.value = '';
+    }
+}
+
+// ── Price, max quantity and submit button follow the chosen category ──
+function applyPrice() {
+    const eventSel = document.getElementById('eventSelect');
+    const catSel   = document.getElementById('categorySelect');
+    const hint     = document.getElementById('categoryHint');
+    const submit   = document.getElementById('submitBtn');
+    const cats     = (CATS && CATS[eventSel.value]) ? CATS[eventSel.value] : [];
+
+    let price = window._eventPrice || 0;
+    let max   = 10;
+    let soldOut = false;
+    hint.textContent = '';
+
+    if (cats.length) {
+        soldOut = cats.every(function (c) { return c.available <= 0; });
+        const chosen = catSel.options[catSel.selectedIndex];
+        if (chosen && chosen.value) {
+            price = parseInt(chosen.dataset.price) || 0;
+            const avail = parseInt(chosen.dataset.available) || 0;
+            max = Math.max(1, Math.min(10, avail));
+            hint.textContent = avail + ' ticket(s) left in this category.';
+        }
+        if (soldOut) hint.textContent = 'All categories of this event are sold out.';
+    }
+
+    window._unitPrice = price;
+    window._maxQty = max;
+    document.getElementById('previewPrice').textContent = 'Rp ' + price.toLocaleString('id-ID');
+
+    const qtyInput = document.getElementById('qtyInput');
+    qtyInput.max = max;
+    if (parseInt(qtyInput.value) > max) qtyInput.value = max;
+    submit.disabled = soldOut;
+    submit.style.opacity = soldOut ? '0.5' : '1';
     updateTotal();
 }
 
 // ── Qty picker ──
-window._unitPrice = 0;
-
 function changeQty(delta) {
     const input = document.getElementById('qtyInput');
     let val = parseInt(input.value) + delta;
-    val = Math.max(1, Math.min(10, val));
+    val = Math.max(1, Math.min(window._maxQty || 10, val));
     input.value = val;
     updateTotal();
 }
