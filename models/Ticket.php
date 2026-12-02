@@ -16,6 +16,10 @@ class Ticket {
     public $price;
     public $organizer_name;
     public $purchase_date;
+    public $category_id;
+    public $category_name;
+    public $expires_at;
+    public $unit_price;
 
     public function __construct($db) {
         $this->conn = $db;
@@ -23,11 +27,13 @@ class Ticket {
 
     public function readAll() {
         $query = "SELECT t.*, e.name as event_name, e.event_date, e.venue, e.price,
-                         o.name as organizer_name, u.name as user_name
+                         o.name as organizer_name, u.name as user_name,
+                         c.name as category_name, c.price as category_price
                   FROM " . $this->table_name . " t
                   LEFT JOIN events e     ON t.event_id = e.id
                   LEFT JOIN organizers o ON e.organizer_id = o.id
                   LEFT JOIN users u      ON t.user_id = u.id
+                  LEFT JOIN ticket_categories c ON t.category_id = c.id
                   ORDER BY t.purchase_date DESC";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
@@ -36,11 +42,13 @@ class Ticket {
 
     public function readByUser($user_id) {
         $query = "SELECT t.*, e.name as event_name, e.event_date, e.venue, e.price,
-                         o.name as organizer_name, u.name as user_name
+                         o.name as organizer_name, u.name as user_name,
+                         c.name as category_name, c.price as category_price
                   FROM " . $this->table_name . " t
                   LEFT JOIN events e     ON t.event_id = e.id
                   LEFT JOIN organizers o ON e.organizer_id = o.id
                   LEFT JOIN users u      ON t.user_id = u.id
+                  LEFT JOIN ticket_categories c ON t.category_id = c.id
                   WHERE t.user_id = ?
                   ORDER BY t.purchase_date DESC";
         $stmt = $this->conn->prepare($query);
@@ -64,7 +72,9 @@ class Ticket {
 
         $query = "INSERT INTO " . $this->table_name . "
                   SET ticket_code=:ticket_code, event_id=:event_id,
-                      user_id=:user_id, qty=:qty, status='pending'";
+                      user_id=:user_id, qty=:qty, status='pending',
+                      category_id=:category_id,
+                      expires_at=DATE_ADD(NOW(), INTERVAL 24 HOUR)";
         $stmt = $this->conn->prepare($query);
 
         $this->ticket_code = htmlspecialchars(strip_tags($this->ticket_code));
@@ -75,6 +85,7 @@ class Ticket {
         $stmt->bindParam(":event_id",    $this->event_id);
         $stmt->bindParam(":user_id",     $this->user_id);
         $stmt->bindParam(":qty",         $this->qty);
+        $stmt->bindValue(":category_id", $this->category_id ?: null, $this->category_id ? PDO::PARAM_INT : PDO::PARAM_NULL);
 
         if ($stmt->execute()) {
             return $this->conn->lastInsertId();
@@ -84,11 +95,13 @@ class Ticket {
 
     public function readOne() {
         $query = "SELECT t.*, e.name as event_name, e.event_date, e.venue, e.price,
-                         o.name as organizer_name, u.name as user_name
+                         o.name as organizer_name, u.name as user_name,
+                         c.name as category_name, c.price as category_price
                   FROM " . $this->table_name . " t
                   LEFT JOIN events e     ON t.event_id = e.id
                   LEFT JOIN organizers o ON e.organizer_id = o.id
                   LEFT JOIN users u      ON t.user_id = u.id
+                  LEFT JOIN ticket_categories c ON t.category_id = c.id
                   WHERE t.id = ? LIMIT 0,1";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(1, $this->id);
@@ -108,9 +121,33 @@ class Ticket {
             $this->price          = $row['price'];
             $this->organizer_name = $row['organizer_name'];
             $this->purchase_date  = $row['purchase_date'];
+            $this->category_id    = $row['category_id'] ?? null;
+            $this->category_name  = $row['category_name'] ?? null;
+            $this->expires_at     = $row['expires_at'] ?? null;
+            $this->unit_price     = $row['category_price'] ?? $row['price'];
             return true;
         }
         return false;
+    }
+
+    /**
+     * Cancel pending orders whose 24 hours are over and mark their payment as failed.
+     * Cancelled orders no longer count against any quota. Returns the number of orders cancelled.
+     */
+    public function expirePending() {
+        $this->conn->prepare(
+            "UPDATE payments p JOIN tickets t ON p.ticket_id = t.id
+             SET p.status = 'failed'
+             WHERE t.status = 'pending' AND t.expires_at IS NOT NULL AND t.expires_at < NOW()
+               AND p.status = 'unpaid'"
+        )->execute();
+
+        $stmt = $this->conn->prepare(
+            "UPDATE " . $this->table_name . " SET status = 'cancelled'
+             WHERE status = 'pending' AND expires_at IS NOT NULL AND expires_at < NOW()"
+        );
+        $stmt->execute();
+        return $stmt->rowCount();
     }
 
     public function updateStatus() {

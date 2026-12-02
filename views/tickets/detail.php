@@ -36,6 +36,12 @@ $qrData = json_encode([
                 <div>
                     <p style="font-size:0.67rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--terracotta-light);margin-bottom:8px;"><?= htmlspecialchars($ticket->organizer_name ?? '') ?></p>
                     <h1 style="font-size:1.9rem;font-weight:700;color:var(--ink);line-height:1.2;margin-bottom:12px;"><?= htmlspecialchars($ticket->event_name) ?></h1>
+                    <?php if (!empty($ticket->category_name)): ?>
+                    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:10px;">Category: <strong><?= htmlspecialchars($ticket->category_name) ?></strong></p>
+                    <?php endif; ?>
+                    <?php if ($ticket->status === 'pending' && !empty($ticket->expires_at)): ?>
+                    <p style="font-size:0.8rem;color:#B45309;margin-bottom:10px;">Pay before <?= date('d M Y, H:i', strtotime($ticket->expires_at)) ?> or this order is cancelled.</p>
+                    <?php endif; ?>
                     <div style="display:flex;flex-wrap:wrap;gap:16px;">
                         <div style="display:flex;align-items:center;gap:6px;color:#A89880;font-size:0.83rem;">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -87,7 +93,7 @@ $qrData = json_encode([
                         </div>
                         <div>
                             <p style="font-size:0.66rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Total Payment</p>
-                            <p style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:var(--blue-mid);font-size:1.05rem;">Rp <?= number_format($ticket->price * ($ticket->qty ?? 1), 0, ',', '.') ?></p>
+                            <p style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:var(--blue-mid);font-size:1.05rem;">Rp <?= number_format(($ticket->unit_price ?? $ticket->price) * ($ticket->qty ?? 1), 0, ',', '.') ?></p>
                         </div>
                         <div>
                             <p style="font-size:0.66rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Ticket Code</p>

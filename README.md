@@ -23,6 +23,7 @@ PHP 8.0+ with PDO MySQL, MySQL/MariaDB.
    mysql -u root -p tiketku < database/tiketku.sql
    mysql -u root -p tiketku < database/migrations/001_add_role_based_access.sql
    mysql -u root -p tiketku < database/migrations/002_align_organizers_with_charter.sql
+   mysql -u root -p tiketku < database/migrations/003_ticket_category_and_expiry.sql
    ```
 3. Copy `config/local.example.php` to `config/local.php` and fill in your DB credentials
    (or set env vars `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
