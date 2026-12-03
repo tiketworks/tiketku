@@ -153,7 +153,7 @@ $tab = $_GET['tab'] ?? 'ringkasan';
                     <span>Category</span><span style="text-align:right;">Price</span><span style="text-align:right;">Remaining</span>
                 </div>
                 <?php foreach ($categories as $cat):
-                    $sisa = $cat['quota'] - $cat['sold'];
+                    $sisa = $cat['available'] ?? ($cat['quota'] - $cat['sold']);
                     $habis = $sisa <= 0;
                 ?>
                 <div style="display:grid;grid-template-columns:1fr auto auto;padding:14px 16px;border-top:1px solid var(--border);align-items:center;gap:16px;<?= $habis?'opacity:0.5;':'' ?>">

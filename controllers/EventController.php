@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../models/Event.php';
 require_once __DIR__ . '/../models/Organizer.php';
 require_once __DIR__ . '/../models/TicketCategory.php';
+require_once __DIR__ . '/../models/Ticket.php';
 
 class EventController {
     private $db;
@@ -50,8 +51,9 @@ class EventController {
             header("Location: /event_ticketing/public/index.php?controller=event&action=index");
             exit;
         }
+        (new Ticket($this->db))->expirePending();
         $event      = $this->event;
-        $categories = $this->category->readByEvent($this->event->id);
+        $categories = $this->category->readByEventWithAvailability($this->event->id);
         require_once __DIR__ . '/../views/events/detail.php';
     }
 
