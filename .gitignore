@@ -11,3 +11,7 @@ public/uploads/events/*
 Thumbs.db
 .vscode/
 .idea/
+
+public/uploads/proofs/*
+!public/uploads/proofs/.gitkeep
+!public/uploads/proofs/.htaccess

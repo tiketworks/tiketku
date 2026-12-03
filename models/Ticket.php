@@ -160,6 +160,20 @@ class Ticket {
         return $stmt->execute();
     }
 
+    /** Order has a proof waiting for review: it must not expire while the organizer checks it. */
+    public function clearExpiry($id) {
+        $stmt = $this->conn->prepare("UPDATE " . $this->table_name . " SET expires_at = NULL WHERE id = :id");
+        $stmt->bindValue(':id', (int) $id, PDO::PARAM_INT);
+        return $stmt->execute();
+    }
+
+    /** Proof rejected: give the student a fresh 24 hours to upload a new one. */
+    public function renewExpiry($id) {
+        $stmt = $this->conn->prepare("UPDATE " . $this->table_name . " SET expires_at = DATE_ADD(NOW(), INTERVAL 24 HOUR) WHERE id = :id");
+        $stmt->bindValue(':id', (int) $id, PDO::PARAM_INT);
+        return $stmt->execute();
+    }
+
     public function delete() {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = ?";
         $stmt  = $this->conn->prepare($query);

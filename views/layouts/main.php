@@ -290,8 +290,11 @@
             <?php if (Auth::isAdmin()): ?>
                 <a href="/event_ticketing/public/index.php?controller=user&action=index"
                 class="nav-link <?= ($ctrl === 'user') ? 'active' : '' ?>">Users <span class="nav-badge">Admin</span></a>
+            <?php endif; ?>
+
+            <?php if (Auth::isEventManager()): ?>
                 <a href="/event_ticketing/public/index.php?controller=payment&action=index"
-                class="nav-link <?= ($ctrl === 'payment') ? 'active' : '' ?>">Payment <span class="nav-badge">Admin</span></a>
+                class="nav-link <?= ($ctrl === 'payment') ? 'active' : '' ?>">Payment <span class="nav-badge"><?= Auth::isAdmin() ? 'Admin' : 'Organizer' ?></span></a>
             <?php endif; ?>
         </div>
 
@@ -308,15 +311,28 @@
     </div>
 </nav>
 
-<?php if (isset($_GET['error']) && $_GET['error'] === 'forbidden'): ?>
+<?php
+$errorMsgs = [
+    'forbidden'        => 'You do not have permission to do that.',
+    'not_reviewable'   => 'This payment can no longer be changed.',
+    'reason_required'  => 'Please write a reason when rejecting a payment.',
+    'save_failed'      => 'The change could not be saved. Please try again.',
+    'proof_missing'    => 'Please choose a file to upload.',
+    'proof_invalid'    => 'Only JPG, PNG or PDF files are accepted.',
+    'proof_too_large'  => 'The file is too large (maximum 2 MB).',
+    'proof_not_allowed'=> 'A proof cannot be uploaded for this order.',
+    'proof_save_failed'=> 'The proof could not be saved. Please try again.',
+];
+?>
+<?php if (isset($_GET['error']) && isset($errorMsgs[$_GET['error']])): ?>
 <div style="max-width:1200px;margin:0 auto;padding:14px 24px 0;">
-    <div class="alert-error">You do not have permission to do that.</div>
+    <div class="alert-error"><?= htmlspecialchars($errorMsgs[$_GET['error']]) ?></div>
 </div>
 <?php endif; ?>
 
 <?php if (isset($_GET['success'])): ?>
 <div style="max-width:1200px;margin:0 auto;padding:14px 24px 0;">
-    <?php $msgs=['login'=>'Welcome Back!','registered'=>'The account was successfully created!','added'=>'The event was successfully added!','updated'=>'The event was successfully updated!','deleted'=>'The event was successfully deleted.','cancelled'=>'The ticket was successfully canceled.','confirmed'=>'Verified payment!','rejected'=>'Payment declined.','user_deleted'=>'User deleted.']; ?>
+    <?php $msgs=['login'=>'Welcome Back!','registered'=>'The account was successfully created!','added'=>'The event was successfully added!','updated'=>'The event was successfully updated!','deleted'=>'The event was successfully deleted.','cancelled'=>'The ticket was successfully canceled.','confirmed'=>'Verified payment!','rejected'=>'Payment declined.','proof_uploaded'=>'Proof uploaded. Please wait for the organizer to verify it.','user_deleted'=>'User deleted.']; ?>
     <div class="alert-success">✓ <?= htmlspecialchars($msgs[$_GET['success']] ?? 'The operation was successful.') ?></div>
 </div>
 <?php endif; ?>
