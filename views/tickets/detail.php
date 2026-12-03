@@ -105,14 +105,42 @@ $qrData = json_encode([
                         </div>
                     </div>
 
-                    <?php if ($isPending): ?>
+                    <?php
+                    $payStatus = $payment['status'] ?? 'unpaid';
+                    $canUpload = $isPending && in_array($payStatus, ['unpaid', 'rejected'], true);
+                    ?>
+                    <?php if ($isPending && $payStatus === 'submitted'): ?>
                     <div class="alert-info" style="margin-bottom:16px;">
-                        <strong>Waiting for verification.</strong> The admin will confirm your payment shortly.
+                        <strong>Proof received.</strong> The organizer will verify your payment shortly.
+                    </div>
+                    <?php elseif ($isPending && $payStatus === 'rejected'): ?>
+                    <div class="alert-error" style="margin-bottom:16px;">
+                        <strong>Your proof was rejected.</strong> Reason: <?= htmlspecialchars($payment['reject_reason'] ?? '-') ?>. Please upload a new proof.
+                    </div>
+                    <?php elseif ($isPending): ?>
+                    <div class="alert-info" style="margin-bottom:16px;">
+                        <strong>Waiting for payment.</strong> Pay by transfer or QRIS, then upload the proof below.
                     </div>
                     <?php elseif ($isCancelled): ?>
                     <div class="alert-error" style="margin-bottom:16px;">
                         This ticket has been canceled.
                     </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($payment['proof_path'])): ?>
+                    <p style="font-size:0.82rem;margin-bottom:12px;">
+                        <a href="?controller=payment&action=proof&id=<?= (int) $payment['id'] ?>" target="_blank" rel="noopener" style="color:var(--blue-mid);font-weight:700;">View uploaded proof</a>
+                    </p>
+                    <?php endif; ?>
+
+                    <?php if ($canUpload): ?>
+                    <form method="post" enctype="multipart/form-data"
+                          action="?controller=ticket&action=uploadProof&id=<?= (int) $ticket->id ?>"
+                          style="margin-bottom:16px;padding:14px;border:1px solid var(--stone-warm);border-radius:10px;">
+                        <label for="proof" style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:6px;">Proof of payment (JPG, PNG or PDF, max 2 MB)</label>
+                        <input type="file" id="proof" name="proof" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required style="font-size:0.8rem;margin-bottom:10px;display:block;">
+                        <button type="submit" class="btn-primary" style="font-size:0.8rem;padding:7px 16px;">Upload proof</button>
+                    </form>
                     <?php endif; ?>
 
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">

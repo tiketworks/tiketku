@@ -50,7 +50,8 @@ class TicketController {
             header("Location: /event_ticketing/public/index.php?controller=ticket&action=index");
             exit;
         }
-        $ticket = $this->ticket;
+        $ticket  = $this->ticket;
+        $payment = $this->payment->findByTicket($ticket->id);
         require_once __DIR__ . '/../views/tickets/detail.php';
     }
 
@@ -181,6 +182,78 @@ class TicketController {
         }
 
         require __DIR__ . '/../views/tickets/create.php';
+    }
+
+    /** Student uploads a transfer/QRIS proof for an own pending order (US-15). */
+    public function uploadProof() {
+        if (!Auth::isLoggedIn()) {
+            Auth::redirect('controller=auth&action=login');
+        }
+        $id   = (int) ($_GET['id'] ?? 0);
+        $back = function ($query) use ($id) {
+            Auth::redirect('controller=ticket&action=detail&id=' . $id . '&' . $query);
+        };
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $back('');
+        }
+
+        $this->ticket->id = $id;
+        if (!$id || !$this->ticket->readOne() || (int) $this->ticket->user_id !== (int) $_SESSION['user_id']) {
+            Auth::redirect('controller=ticket&action=index&error=forbidden');
+        }
+
+        $pay = $this->payment->findByTicket($id);
+        if (!$pay || $this->ticket->status !== 'pending'
+            || !in_array($pay['status'], ['unpaid', 'rejected'], true)) {
+            $back('error=proof_not_allowed');
+        }
+
+        $f = $_FILES['proof'] ?? null;
+        if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) {
+            $back('error=proof_missing');
+        }
+        if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > 2 * 1024 * 1024) {
+            $back('error=proof_too_large');
+        }
+        if ($f['error'] !== UPLOAD_ERR_OK) {
+            $back('error=proof_invalid');
+        }
+
+        // Check the real file type, not the name the browser sent.
+        $mime    = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+        $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'];
+        if (!isset($allowed[$mime])) {
+            $back('error=proof_invalid');
+        }
+
+        $dir = __DIR__ . '/../public/uploads/proofs';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $name = 'proof_' . (int) $pay['id'] . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $allowed[$mime];
+        if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) {
+            $back('error=proof_save_failed');
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $this->payment->id = (int) $pay['id'];
+            $this->payment->saveProof($name);
+            // The order is now waiting for the organizer, so it must not expire meanwhile.
+            $this->ticket->clearExpiry($id);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            @unlink($dir . '/' . $name);
+            $back('error=proof_save_failed');
+        }
+
+        if (!empty($pay['proof_path'])) {
+            @unlink($dir . '/' . basename($pay['proof_path']));
+        }
+        $back('success=proof_uploaded');
     }
 
     public function cancel() {
