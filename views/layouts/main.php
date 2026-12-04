@@ -44,59 +44,56 @@
             flex-direction: column;
         }
 
-        /* ── NAVBAR ── */
+        /* ── NAVBAR (pill style) ── */
         .navbar {
+            --nav-active: #DBEAFE;               /* biru muda */
             background: var(--grad-main);
             position: sticky; top: 0; z-index: 50;
-            box-shadow: 0 2px 16px rgba(27,58,140,0.25);
+            padding: 10px 16px;
         }
         .nav-inner {
             max-width: 1200px; margin: 0 auto;
-            padding: 0 24px; height: 58px;
-            display: flex; align-items: center;
-            justify-content: space-between; gap: 16px;
+            background: #fff; border-radius: 999px;
+            padding: 8px 10px 8px 24px;
+            display: flex; align-items: center; gap: 16px;
+            box-shadow: 0 6px 22px rgba(15,23,42,0.18);
         }
         .nav-logo {
-            font-weight: 800; font-size: 1.35rem;
-            color: #FFFFFF; text-decoration: none; letter-spacing: -0.03em;
+            font-weight: 800; font-size: 1.3rem;
+            color: var(--blue-mid); text-decoration: none; letter-spacing: -0.03em;
+            flex-shrink: 0;
         }
-        .nav-logo .dot { color: #93C5FD; }
-        .nav-links { display: flex; align-items: center; gap: 2px; }
+        .nav-logo .dot { color: var(--cyan); }
+        .nav-links { display: flex; align-items: center; gap: 4px; flex: 1; }
         .nav-link {
-            color: rgba(255,255,255,0.75);
-            font-size: 0.8rem; font-weight: 600;
-            letter-spacing: 0.03em;
-            padding: 6px 11px; border-radius: 6px;
-            text-decoration: none; transition: all 0.15s;
+            color: var(--ink-soft);
+            font-size: 0.85rem; font-weight: 600;
+            padding: 9px 18px; border-radius: 999px;
+            text-decoration: none; white-space: nowrap; flex-shrink: 0;
+            transition: background 0.15s, color 0.15s;
         }
-        .nav-link:hover, .nav-link.active {
-            color: #fff;
-            background: rgba(255,255,255,0.15);
-        }
-        .nav-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.2); margin: 0 6px; }
-        .nav-badge {
-            background: rgba(255,255,255,0.22);
-            color: #fff;
-            font-size: 0.58rem; font-weight: 800;
-            padding: 1px 5px; border-radius: 3px;
-            letter-spacing: 0.04em; text-transform: uppercase;
-            vertical-align: middle; margin-left: 3px;
-        }
-        .nav-user { display: flex; align-items: center; gap: 8px; }
+        .nav-link:hover { background: #F1F5F9; color: var(--ink); }
+        .nav-link.active { background: var(--nav-active); color: var(--blue-deep); }
+        .nav-tag { font-size: 0.62rem; font-weight: 600; color: var(--muted); margin-left: 4px; }
+        .nav-user { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
         .nav-avatar {
-            width: 30px; height: 30px; border-radius: 50%;
-            background: rgba(255,255,255,0.25);
-            border: 2px solid rgba(255,255,255,0.4);
-            color: #fff; font-weight: 800; font-size: 0.75rem;
+            width: 34px; height: 34px; border-radius: 50%;
+            background: var(--blue-mid); color: #fff;
+            font-weight: 800; font-size: 0.8rem;
             display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
-        .nav-username { color: rgba(255,255,255,0.85); font-size: 0.8rem; font-weight: 600; }
-        .nav-logout {
-            color: rgba(255,255,255,0.6); font-size: 0.75rem;
-            text-decoration: none; padding: 4px 9px; border-radius: 5px;
-            border: 1px solid rgba(255,255,255,0.2); transition: all 0.15s;
+        .nav-user-text { display: flex; flex-direction: column; line-height: 1.2; }
+        .nav-username { font-size: 0.8rem; font-weight: 700; color: var(--ink); }
+        .nav-role { font-size: 0.68rem; font-weight: 700; color: var(--blue-mid); }
+        .nav-logout, .nav-cta {
+            font-size: 0.82rem; font-weight: 600; text-decoration: none;
+            padding: 9px 18px; border-radius: 999px; white-space: nowrap;
+            transition: all 0.15s;
         }
-        .nav-logout:hover { color: #FCA5A5; background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); }
+        .nav-logout { background: #EEF2F7; color: var(--ink-soft); }
+        .nav-logout:hover { background: #FEE2E2; color: var(--danger); }
+        .nav-cta { background: var(--blue-mid); color: #fff; }
+        .nav-cta:hover { background: var(--blue-deep); }
 
         /* ── BUTTONS ── */
         .btn-primary {
@@ -252,6 +249,68 @@
         .tab-panel.active { display: block; }
 
         /* ── MISC ── */
+        /* ── MOBILE / RESPONSIVE (BUG-05) ── */
+        html, body { max-width: 100%; overflow-x: hidden; }
+        main { min-width: 0; max-width: 100%; }
+        .tab-list { overflow-x: auto; }
+
+        @media (max-width: 820px) {
+            /* navbar: logo + user on row 1, menu scrolls sideways on row 2 */
+            .nav-inner { flex-wrap: wrap; border-radius: 24px; padding: 10px 14px; row-gap: 8px; }
+            .nav-user { margin-left: auto; }
+            .nav-links {
+                order: 3; width: 100%; flex: none;
+                overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px;
+                scrollbar-width: none;
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+
+            /* page gutters */
+            body > div, main > div, footer { padding-left: 16px !important; padding-right: 16px !important; }
+            main > div { padding-top: 20px !important; overflow-x: auto; }
+
+            /* hero (Home) */
+            .hero-bg { padding: 26px 20px !important; }
+            .hero-bg h1 { font-size: 1.9rem !important; }
+            .hero-add { position: static !important; margin-top: 16px; }
+
+            /* cards and forms: less side padding */
+            [style*="padding:26px 30px"], [style*="padding:24px 30px"], [style*="padding:22px 30px"],
+            [style*="padding:28px 32px"], [style*="padding:26px 32px"], [style*="padding:32px 36px"],
+            [style*="padding:28px 36px"], [style*="padding:36px 40px"] {
+                padding-left: 18px !important; padding-right: 18px !important;
+            }
+
+            /* grids */
+            [style*="repeat(4,1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
+            [style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
+
+            /* ticket category rows of the event form */
+            .cat-row { grid-template-columns: 1fr 1fr !important; }
+            .cat-row input[type="text"] { grid-column: 1 / -1; }
+            .cat-row button { grid-column: 1 / -1; justify-self: end; }
+
+            /* tables become cards */
+            .data-table.stack, .data-table.stack tbody, .data-table.stack tr, .data-table.stack td { display: block; width: 100%; }
+            .data-table.stack thead { display: none; }
+            .data-table.stack tbody tr { margin: 12px; width: auto; padding: 6px 4px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+            .data-table.stack tbody td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 12px; text-align: right !important; }
+            .data-table.stack tbody td::before {
+                content: attr(data-label); flex: 0 0 auto; text-align: left;
+                font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+            }
+            .data-table.stack tbody td[colspan] { display: block; text-align: center !important; }
+            .data-table.stack tbody td[colspan]::before { content: none; }
+            .data-table.stack td form { max-width: 100%; }
+            .data-table.stack td input[name="reason"] { width: 100% !important; }
+        }
+        @media (max-width: 480px) {
+            .nav-user-text { display: none; }
+            .nav-link { padding: 8px 14px; }
+            .hero-bg h1 { font-size: 1.6rem !important; }
+            .btn-white { font-size: 0.78rem !important; }
+        }
+
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: var(--bg); }
         ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
@@ -267,45 +326,50 @@
     <div class="nav-inner">
         <a href="/event_ticketing/public/index.php" class="nav-logo">tiket<span class="dot">.</span>ku</a>
 
-        <div class="nav-links">
-            <?php
-            $ctrl   = $_GET['controller'] ?? 'event';
-            $action = $_GET['action']     ?? 'index';
-            ?>
+        <?php
+        $ctrl   = $_GET['controller'] ?? 'event';
+        $action = $_GET['action']     ?? 'index';
+        $roleLabel = Auth::isAdmin() ? 'Admin' : (Auth::isOrganizer() ? 'Organizer' : 'Student');
+        ?>
 
+        <div class="nav-links">
             <a href="/event_ticketing/public/index.php?controller=event&action=index"
-            class="nav-link <?= ($ctrl === 'event' && in_array($action, ['index','detail'])) ? 'active' : '' ?>">Home</a>
+               class="nav-link <?= ($ctrl === 'event' && in_array($action, ['index','detail'])) ? 'active' : '' ?>">Home</a>
 
             <?php if (isset($_SESSION['user_id']) && empty($_SESSION['is_admin'])): ?>
                 <a href="/event_ticketing/public/index.php?controller=ticket&action=index"
-                class="nav-link <?= ($ctrl === 'ticket') ? 'active' : '' ?>">My Ticket</a>
+                   class="nav-link <?= ($ctrl === 'ticket') ? 'active' : '' ?>">My Ticket</a>
             <?php endif; ?>
 
             <?php if (Auth::isEventManager()): ?>
-                <div class="nav-sep"></div>
                 <a href="/event_ticketing/public/index.php?controller=event&action=create"
-                class="nav-link <?= ($ctrl === 'event' && in_array($action, ['create','edit'])) ? 'active' : '' ?>">+ Event <span class="nav-badge"><?= Auth::isAdmin() ? 'Admin' : 'Organizer' ?></span></a>
+                   class="nav-link <?= ($ctrl === 'event' && in_array($action, ['create','edit'])) ? 'active' : '' ?>">+ Event <span class="nav-tag"><?= $roleLabel ?></span></a>
             <?php endif; ?>
 
             <?php if (Auth::isAdmin()): ?>
                 <a href="/event_ticketing/public/index.php?controller=user&action=index"
-                class="nav-link <?= ($ctrl === 'user') ? 'active' : '' ?>">Users <span class="nav-badge">Admin</span></a>
+                   class="nav-link <?= ($ctrl === 'user') ? 'active' : '' ?>">Users <span class="nav-tag">Admin</span></a>
             <?php endif; ?>
 
             <?php if (Auth::isEventManager()): ?>
                 <a href="/event_ticketing/public/index.php?controller=payment&action=index"
-                class="nav-link <?= ($ctrl === 'payment') ? 'active' : '' ?>">Payment <span class="nav-badge"><?= Auth::isAdmin() ? 'Admin' : 'Organizer' ?></span></a>
+                   class="nav-link <?= ($ctrl === 'payment') ? 'active' : '' ?>">Payment <span class="nav-tag"><?= $roleLabel ?></span></a>
             <?php endif; ?>
         </div>
 
         <div class="nav-user">
             <?php if (isset($_SESSION['user_id'])): ?>
                 <div class="nav-avatar"><?= strtoupper(substr($_SESSION['user_name'] ?? 'U', 0, 1)) ?></div>
-                <span class="nav-username"><?= htmlspecialchars($_SESSION['user_name'] ?? '') ?></span>
+                <div class="nav-user-text">
+                    <span class="nav-username"><?= htmlspecialchars($_SESSION['user_name'] ?? '') ?></span>
+                    <span class="nav-role"><?= $roleLabel ?></span>
+                </div>
                 <a href="/event_ticketing/public/index.php?controller=auth&action=logout" class="nav-logout">Log out</a>
             <?php else: ?>
-                <a href="/event_ticketing/public/index.php?controller=auth&action=login"  class="nav-link <?= ($ctrl === 'auth' && $action === 'login') ? 'active' : '' ?>">Login</a>
-                <a href="/event_ticketing/public/index.php?controller=auth&action=register" class="nav-link <?= ($ctrl === 'auth' && $action === 'register') ? 'active' : '' ?>">Sign In</a>
+                <a href="/event_ticketing/public/index.php?controller=auth&action=login"
+                   class="nav-link <?= ($ctrl === 'auth' && $action === 'login') ? 'active' : '' ?>">Login</a>
+                <a href="/event_ticketing/public/index.php?controller=auth&action=register"
+                   class="nav-link <?= ($ctrl === 'auth' && $action === 'register') ? 'active' : '' ?>">Sign In</a>
             <?php endif; ?>
         </div>
     </div>

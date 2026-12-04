@@ -32,7 +32,7 @@ $totalFailed    = count(array_filter($payments, fn($p) => in_array($p['status'],
 
     <div style="background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;box-shadow:var(--shadow-card);">
         <div style="overflow-x:auto;">
-            <table class="data-table">
+            <table class="data-table stack">
                 <thead><tr>
                     <th>Ticket Code</th>
                     <th>Customer</th>
@@ -48,31 +48,31 @@ $totalFailed    = count(array_filter($payments, fn($p) => in_array($p['status'],
                 <tbody>
                 <?php foreach ($payments as $p): ?>
                 <tr>
-                    <td style="font-family:monospace;font-weight:700;color:var(--blue-mid);font-size:0.8rem;"><?= htmlspecialchars($p['ticket_code'] ?? 'T-DEL') ?></td>
-                    <td style="font-size:0.85rem;font-weight:600;"><?= htmlspecialchars($p['user_name'] ?? '-') ?></td>
-                    <td style="font-size:0.82rem;color:var(--ink-soft);"><?= htmlspecialchars($p['event_name'] ?? '-') ?></td>
-                    <td>
+                    <td data-label="Ticket Code" style="font-family:monospace;font-weight:700;color:var(--blue-mid);font-size:0.8rem;"><?= htmlspecialchars($p['ticket_code'] ?? 'T-DEL') ?></td>
+                    <td data-label="Customer" style="font-size:0.85rem;font-weight:600;"><?= htmlspecialchars($p['user_name'] ?? '-') ?></td>
+                    <td data-label="Event" style="font-size:0.82rem;color:var(--ink-soft);"><?= htmlspecialchars($p['event_name'] ?? '-') ?></td>
+                    <td data-label="Qty">
                         <span style="background:var(--blue-pale);color:var(--blue-deep);font-size:0.78rem;font-weight:700;padding:2px 8px;border-radius:4px;">
                             <?= $p['qty'] ?? 1 ?>×
                         </span>
                     </td>
-                    <td style="font-weight:800;color:var(--ink);">Rp <?= number_format($p['amount'],0,',','.') ?></td>
-                    <td style="text-transform:capitalize;font-size:0.83rem;"><?= htmlspecialchars($p['method']) ?></td>
-                    <td style="font-size:0.8rem;">
+                    <td data-label="Total" style="font-weight:800;color:var(--ink);">Rp <?= number_format($p['amount'],0,',','.') ?></td>
+                    <td data-label="Method" style="text-transform:capitalize;font-size:0.83rem;"><?= htmlspecialchars($p['method']) ?></td>
+                    <td data-label="Proof" style="font-size:0.8rem;">
                         <?php if (!empty($p['proof_path'])): ?>
                             <a href="?controller=payment&action=proof&id=<?= (int) $p['id'] ?>" target="_blank" rel="noopener" style="color:var(--blue-mid);font-weight:700;text-decoration:none;">View proof</a>
                         <?php else: ?>
                             <span style="color:var(--muted);">None</span>
                         <?php endif; ?>
                     </td>
-                    <td style="color:var(--muted);font-size:0.8rem;"><?= date('d M Y', strtotime($p['payment_date'] ?? 'now')) ?></td>
-                    <td>
+                    <td data-label="Payment Date" style="color:var(--muted);font-size:0.8rem;"><?= date('d M Y', strtotime($p['payment_date'] ?? 'now')) ?></td>
+                    <td data-label="Status">
                         <?php
                         $sl = ['paid'=>['PAID','badge-paid'],'unpaid'=>['AWAITING PROOF','badge-unpaid'],'submitted'=>['NEEDS REVIEW','badge-unpaid'],'rejected'=>['REJECTED','badge-failed'],'failed'=>['CANCELLED','badge-failed']][$p['status']] ?? ['PENDING','badge-unpaid'];
                         ?>
                         <span class="badge <?= $sl[1] ?>"><?= $sl[0] ?></span>
                     </td>
-                    <td style="text-align:right;">
+                    <td data-label="Action" style="text-align:right;">
                         <?php
                         $ticketPending = ($p['ticket_status'] ?? '') === 'pending';
                         $canReview = $ticketPending && ($p['status'] === 'submitted' || ($p['status'] === 'unpaid' && $p['method'] === 'cash'));

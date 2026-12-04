@@ -86,10 +86,33 @@ class EventController {
                 }
             }
 
-            if (!$uploadError && $this->event->create()) {
-                header("Location: /event_ticketing/public/index.php?controller=event&action=index&success=added");
-                exit;
+            [$catRows, $catError] = TicketCategory::parseForm($_POST);
+            if ($catError) {
+                $uploadError = $catError;
             }
+
+            if (!$uploadError) {
+                try {
+                    $this->db->beginTransaction();
+                    if (!$this->event->create()) {
+                        throw new RuntimeException('Event was not created.');
+                    }
+                    $newId = (int) $this->db->lastInsertId();
+                    $saveError = $this->category->saveForEvent($newId, $catRows);
+                    if ($saveError) {
+                        throw new InvalidArgumentException($saveError);
+                    }
+                    $this->db->commit();
+                    header("Location: /event_ticketing/public/index.php?controller=event&action=index&success=added");
+                    exit;
+                } catch (Throwable $e) {
+                    if ($this->db->inTransaction()) {
+                        $this->db->rollBack();
+                    }
+                    $uploadError = $e instanceof InvalidArgumentException ? $e->getMessage() : 'The event could not be saved. Please try again.';
+                }
+            }
+            $postedCategories = $this->postedCategories();
         }
 
         $organizers = $this->organizersForCurrentUser();
@@ -143,13 +166,38 @@ class EventController {
                     $this->event->image_url = trim($_POST['image_url']);
                 }
 
-                if (!$uploadError && $this->event->update()) {
-                    header("Location: /event_ticketing/public/index.php?controller=event&action=detail&id={$this->event->id}&success=updated");
-                    exit;
+                [$catRows, $catError] = TicketCategory::parseForm($_POST);
+                if ($catError) {
+                    $uploadError = $catError;
                 }
+
+                if (!$uploadError) {
+                    try {
+                        $this->db->beginTransaction();
+                        if (!$this->event->update()) {
+                            throw new RuntimeException('Event was not updated.');
+                        }
+                        $saveError = $this->category->saveForEvent($this->event->id, $catRows);
+                        if ($saveError) {
+                            throw new InvalidArgumentException($saveError);
+                        }
+                        $this->db->commit();
+                        header("Location: /event_ticketing/public/index.php?controller=event&action=detail&id={$this->event->id}&success=updated");
+                        exit;
+                    } catch (Throwable $e) {
+                        if ($this->db->inTransaction()) {
+                            $this->db->rollBack();
+                        }
+                        $uploadError = $e instanceof InvalidArgumentException ? $e->getMessage() : 'The event could not be saved. Please try again.';
+                    }
+                }
+                $postedCategories = $this->postedCategories();
             }
 
             $this->event->readOne();
+            if (!isset($postedCategories)) {
+                $postedCategories = $this->category->readByEvent($this->event->id);
+            }
             $organizers = $this->organizersForCurrentUser();
             require_once __DIR__ . '/../views/events/edit.php';
         }
@@ -174,6 +222,20 @@ class EventController {
     }
 
     // Admin sees every organizer; an organizer only sees their own organization.
+    /** Category rows as typed in the form, so they are not lost when saving fails. */
+    private function postedCategories() {
+        $rows = [];
+        foreach (($_POST['cat_name'] ?? []) as $i => $name) {
+            $rows[] = [
+                'id'    => (int) ($_POST['cat_id'][$i] ?? 0),
+                'name'  => (string) $name,
+                'price' => (string) ($_POST['cat_price'][$i] ?? ''),
+                'quota' => (string) ($_POST['cat_quota'][$i] ?? ''),
+            ];
+        }
+        return $rows;
+    }
+
     private function organizersForCurrentUser() {
         $all = $this->organizer->readAll()->fetchAll(PDO::FETCH_ASSOC);
         if (Auth::isAdmin()) {
@@ -186,14 +248,19 @@ class EventController {
 
     // ── Handle file upload ──────────────────────────────────
     private function handleUpload($file) {
-        $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        $allowedExt   = ['jpg', 'jpeg', 'png', 'webp'];
+        $allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
         $maxSize      = 5 * 1024 * 1024; // 5 MB
 
-        if (!in_array($file['type'], $allowedTypes)) {
-            return ['success' => false, 'error' => 'Format file tidak didukung. Gunakan JPG, PNG, atau WebP.'];
+        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        // Check the real file content, not the type the browser claims.
+        $realType = is_uploaded_file($file['tmp_name']) ? (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) : '';
+
+        if (!in_array($ext, $allowedExt, true) || !in_array($realType, $allowedTypes, true)) {
+            return ['success' => false, 'error' => 'File format is not supported. Use JPG, PNG or WebP only.'];
         }
         if ($file['size'] > $maxSize) {
-            return ['success' => false, 'error' => 'Ukuran file terlalu besar. Maksimal 5 MB.'];
+            return ['success' => false, 'error' => 'File is too large. Maximum size is 5 MB.'];
         }
 
         // Create a folder if one doesn't already exist
@@ -202,15 +269,14 @@ class EventController {
         }
 
         // Unique filename
-        $ext      = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = 'event_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . strtolower($ext);
+        $filename = 'event_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $destPath = $this->uploadDir . $filename;
 
         if (move_uploaded_file($file['tmp_name'], $destPath)) {
             return ['success' => true, 'url' => $this->uploadUrl . $filename];
         }
 
-        return ['success' => false, 'error' => 'Gagal menyimpan file. Pastikan folder uploads/events/ bisa ditulis.'];
+        return ['success' => false, 'error' => 'The file could not be saved. Make sure the folder uploads/events/ is writable.'];
     }
 }
 ?>

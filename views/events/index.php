@@ -25,7 +25,7 @@
         </div>
 
         <?php if (Auth::isEventManager()): ?>
-        <div style="position:absolute;bottom:24px;right:32px;z-index:1;">
+        <div class="hero-add" style="position:absolute;bottom:24px;right:32px;z-index:1;">
             <a href="?controller=event&action=create" class="btn-white" style="font-size:0.8rem;padding:7px 16px;">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Add an event

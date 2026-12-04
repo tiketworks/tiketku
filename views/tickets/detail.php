@@ -89,7 +89,7 @@ $qrData = json_encode([
                         </div>
                         <div>
                             <p style="font-size:0.66rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Price per Ticket</p>
-                            <p style="font-weight:600;color:var(--ink);font-size:0.88rem;">Rp <?= number_format($ticket->price, 0, ',', '.') ?></p>
+                            <p style="font-weight:600;color:var(--ink);font-size:0.88rem;">Rp <?= number_format($ticket->unit_price ?? $ticket->price, 0, ',', '.') ?></p>
                         </div>
                         <div>
                             <p style="font-size:0.66rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Total Payment</p>
