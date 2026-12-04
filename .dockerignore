@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.gitattributes
+docs
+tests
+config/local.php
+.env
+public/uploads/events/*
+!public/uploads/events/.gitkeep
+docker-compose.yml
+Dockerfile
