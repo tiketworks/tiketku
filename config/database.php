@@ -1,5 +1,6 @@
 <?php
 session_start();
+date_default_timezone_set('Asia/Jakarta');
 
 class Database {
     private $host;
@@ -27,6 +28,7 @@ class Database {
                 $this->password
             );
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $this->conn->exec("SET time_zone = '+07:00'");
         } catch (PDOException $e) {
             echo "Connection error: " . $e->getMessage();
         }

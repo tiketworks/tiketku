@@ -102,12 +102,12 @@ $tab = $_GET['tab'] ?? 'ringkasan';
 <div style="background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;box-shadow:var(--shadow-card);">
 
     <!-- Tab header -->
-    <div style="padding:0 24px;border-bottom:2px solid var(--border);">
-        <div style="display:flex;gap:0;">
+    <div style="padding:0 12px;border-bottom:2px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
+        <div style="display:flex;gap:0;min-width:max-content;">
             <?php foreach (['ringkasan'=>'Summary','kategori'=>'Category &amp; Price','detail'=>'Detail Event'] as $key => $label): ?>
             <button onclick="switchTab('<?= $key ?>')"
                 id="tab-btn-<?= $key ?>"
-                style="padding:14px 20px;font-size:0.85rem;font-weight:700;border:none;background:transparent;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-2px;color:var(--muted);transition:all 0.18s;white-space:nowrap;<?= $tab===$key?'color:var(--blue-mid);border-bottom-color:var(--blue-mid);':'' ?>">
+                style="flex-shrink:0;padding:14px 20px;font-size:0.85rem;font-weight:700;border:none;background:transparent;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-2px;color:var(--muted);transition:all 0.18s;white-space:nowrap;<?= $tab===$key?'color:var(--blue-mid);border-bottom-color:var(--blue-mid);':'' ?>">
                 <?= $label ?>
             </button>
             <?php endforeach; ?>
@@ -206,6 +206,7 @@ function switchTab(key) {
         const btn = document.getElementById('tab-btn-' + k);
         btn.style.color = k === key ? 'var(--blue-mid)' : 'var(--muted)';
         btn.style.borderBottomColor = k === key ? 'var(--blue-mid)' : 'transparent';
+        if (k === key) btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     });
 }
 </script>
