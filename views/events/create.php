@@ -79,6 +79,9 @@
                     </div>
 
                     <!-- Or use the URL -->
+                    <p id="imageError" role="alert"
+                       style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;background:#FEE2E2;color:#B91C1C;font-size:0.8rem;font-weight:600;"></p>
+
                     <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
                         <div style="flex:1;height:1px;background:var(--border);"></div>
                         <span style="font-size:0.72rem;color:var(--muted);white-space:nowrap;">or use the URL</span>
@@ -105,6 +108,8 @@
                     </div>
                 </div>
 
+                <?php require __DIR__ . '/_categories.php'; ?>
+
                 <div>
                     <label class="form-label">Organizer</label>
                     <select name="organizer_id" required class="form-input">
@@ -125,9 +130,28 @@
 </div>
 
 <script>
+// Only JPG, PNG and WebP up to 5 MB are accepted. Anything else is declined right away.
+function acceptImage(file) {
+    const box = document.getElementById('imageError');
+    const okType = ['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) !== -1;
+    const okExt  = /\.(jpe?g|png|webp)$/i.test(file.name);
+    let msg = '';
+    if (!okType || !okExt) {
+        msg = 'File "' + file.name + '" is not supported. Use JPG, PNG or WebP only.';
+    } else if (file.size > 5 * 1024 * 1024) {
+        msg = 'File "' + file.name + '" is too large. Maximum size is 5 MB.';
+    }
+    box.textContent = msg;
+    box.style.display = msg ? 'block' : 'none';
+    return msg === '';
+}
 function previewImage(e) {
     const file = e.target.files[0];
     if (!file) return;
+    if (!acceptImage(file)) {
+        e.target.value = '';      // decline: nothing is selected, no preview
+        return;
+    }
     showPreview(file);
 }
 function showPreview(file) {
@@ -144,6 +168,7 @@ function showPreview(file) {
 }
 function clearImage(e) {
     e.stopPropagation();
+    document.getElementById('imageError').style.display = 'none';
     document.getElementById('imageFileInput').value = '';
     document.getElementById('previewImg').src = '';
     document.getElementById('dropContent').style.display    = 'block';
@@ -163,7 +188,8 @@ function handleDragLeave(e) {
 function handleDrop(e) {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
-    if (!file || !file.type.startsWith('image/')) return;
+    handleDragLeave(e);
+    if (!file || !acceptImage(file)) return;
     const dt = new DataTransfer();
     dt.items.add(file);
     document.getElementById('imageFileInput').files = dt.files;

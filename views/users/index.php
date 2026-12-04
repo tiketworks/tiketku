@@ -8,21 +8,21 @@
     </div>
     <div style="background:white;border-radius:14px;border:1px solid var(--stone-warm);overflow:hidden;">
         <div style="overflow-x:auto;">
-            <table class="data-table">
+            <table class="data-table stack">
                 <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone Number</th><th style="text-align:right;">Action</th></tr></thead>
                 <tbody>
                     <?php foreach ($users as $i => $u): ?>
                     <tr>
-                        <td style="color:var(--muted);font-size:0.76rem;font-weight:600;"><?= str_pad($i+1,2,'0',STR_PAD_LEFT) ?></td>
-                        <td>
+                        <td data-label="No" style="color:var(--muted);font-size:0.76rem;font-weight:600;"><?= str_pad($i+1,2,'0',STR_PAD_LEFT) ?></td>
+                        <td data-label="Name">
                             <div style="display:flex;align-items:center;gap:9px;">
                                 <div style="width:30px;height:30px;border-radius:50%;background:#F5EDE4;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--terracotta);font-size:0.8rem;flex-shrink:0;"><?= strtoupper(substr($u['name'],0,1)) ?></div>
                                 <span style="font-weight:600;color:var(--charcoal);"><?= htmlspecialchars($u['name']) ?></span>
                             </div>
                         </td>
-                        <td style="color:var(--muted);font-size:0.85rem;"><?= htmlspecialchars($u['email']) ?></td>
-                        <td style="color:var(--muted);font-size:0.85rem;"><?= htmlspecialchars($u['phone']) ?></td>
-                        <td style="text-align:right;">
+                        <td data-label="Email" style="color:var(--muted);font-size:0.85rem;"><?= htmlspecialchars($u['email']) ?></td>
+                        <td data-label="Phone Number" style="color:var(--muted);font-size:0.85rem;"><?= htmlspecialchars($u['phone']) ?></td>
+                        <td data-label="Action" style="text-align:right;">
                             <?php if ($u['email'] !== 'admin@tiketku.com'): ?>
                             <a href="?controller=user&action=delete&id=<?= $u['id'] ?>" style="background:#FEF2F2;color:#DC2626;padding:4px 10px;border-radius:5px;font-size:0.78rem;font-weight:700;text-decoration:none;border:1px solid #FECACA;" onclick="return confirm('Hapus user ini?');">Delete</a>
                             <?php else: ?><span style="font-size:0.76rem;color:var(--muted);font-style:italic;">Admin</span><?php endif; ?>

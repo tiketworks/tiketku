@@ -135,6 +135,16 @@ class TicketController {
                     throw new RuntimeException('Payment was not created.');
                 }
 
+                // A free order (total Rp 0) needs no payment: confirm it right away.
+                if ($this->payment->amount <= 0) {
+                    $this->payment->id = $this->db->lastInsertId();
+                    $this->payment->markPaid();
+                    $this->ticket->id     = $ticket_id;
+                    $this->ticket->status = 'confirmed';
+                    $this->ticket->updateStatus();
+                    $this->ticket->clearExpiry($ticket_id);
+                }
+
                 $this->db->commit();
             } catch (Throwable $e) {
                 if ($this->db->inTransaction()) {
@@ -267,6 +277,10 @@ class TicketController {
             if ($this->ticket->user_id == $_SESSION['user_id']) {
                 $this->ticket->status = 'cancelled';
                 $this->ticket->updateStatus();
+                // Keep the payment in step with the order (same as the organizer cancel and the 24h expiry).
+                $this->db->prepare("UPDATE payments SET status = 'failed'
+                                    WHERE ticket_id = ? AND status IN ('unpaid', 'submitted', 'rejected')")
+                         ->execute([(int) $this->ticket->id]);
             }
             header("Location: /event_ticketing/public/index.php?controller=ticket&action=index&success=cancelled");
             exit;
