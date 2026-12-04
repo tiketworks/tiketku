@@ -57,5 +57,6 @@ Example: `feat: restrict event editing to owning organizer`.
 | --- | --- |
 | Product Owner / Business Analyst | Alvionita Nurul Kusuma |
 | Scrum Master + DevOps / Release Coordinator | Naurah Ilvina |
+| DevOps / Release Coordinator | Abdan Syakura |
 | Development Lead | Citra Ramadhani Arisandi |
 | QA / UAT Lead | Nelly Marito Sihombing |
