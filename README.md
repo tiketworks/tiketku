@@ -24,6 +24,8 @@ PHP 8.0+ with PDO MySQL, MySQL/MariaDB.
    mysql -u root -p tiketku < database/migrations/001_add_role_based_access.sql
    mysql -u root -p tiketku < database/migrations/002_align_organizers_with_charter.sql
    mysql -u root -p tiketku < database/migrations/003_ticket_category_and_expiry.sql
+   mysql -u root -p tiketku < database/migrations/004_payment_proof_and_review.sql
+   mysql -u root -p tiketku < database/migrations/005_sprint3_approval_and_checkin.sql
    ```
 3. Copy `config/local.example.php` to `config/local.php` and fill in your DB credentials
    (or set env vars `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
@@ -60,3 +62,19 @@ Example: `feat: restrict event editing to owning organizer`.
 | DevOps / Release Coordinator | Abdan Syakura |
 | Development Lead | Citra Ramadhani Arisandi |
 | QA / UAT Lead | Nelly Marito Sihombing |
+
+## Sprint 3 features
+
+| Story | Where |
+|---|---|
+| US-16 Event approval | Admin: **Approvals**. Organizer events start as *Pending*; only *Approved* events are in the catalog. |
+| US-17 Duplicate order warning | Buy page: a confirmation checkbox is required for a second active order of the same event. |
+| US-18 Organizer accounts | Admin: **Users → + Organizer account** (max 5 per organization). |
+| US-10 Organizer report | Organizer: **My Events** → event → participants (search by name or ticket code). |
+| US-11 Admin recap | Admin: **Recap** (per organization and per event). |
+| US-13 CSV export | Event report → **Export CSV**. |
+| US-12 QR check-in | Event report → **QR check-in** (scanner, camera or typed code). |
+| US-14 Confirmation email | Sent when a payment is confirmed. Gmail SMTP (PHPMailer) when `helpers/mail_config.php` exists (copy `helpers/mail_config.example.php`, never commit it), otherwise PHP `mail()`. |
+| Sales close at event start | Events that already started are hidden from the buy form, a direct buy link is refused ("Ticket sales for this event are closed.") and the detail page shows a disabled button. |
+
+Database: run `database/migrations/005_sprint3_approval_and_checkin.sql` once (new columns `events.approval_status/approval_note/decided_at`, `tickets.checked_in_at`).

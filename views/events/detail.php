@@ -11,6 +11,12 @@ $tab = $_GET['tab'] ?? 'ringkasan';
     <span><?= htmlspecialchars($event->name) ?></span>
 </div>
 
+<?php if (($event->approval_status ?? 'approved') === 'pending'): ?>
+<div class="alert-info" style="margin-bottom:18px;"><strong>Pending approval.</strong> Only you and the admin can see this event. It will appear in the catalog after the admin approves it.</div>
+<?php elseif (($event->approval_status ?? 'approved') === 'rejected'): ?>
+<div class="alert-error" style="margin-bottom:18px;"><strong>Rejected by the admin.</strong> Reason: <?= htmlspecialchars($event->approval_note ?? '-') ?>. Edit the event and save it to send it again.</div>
+<?php endif; ?>
+
 <!-- TOP SECTION: Posters + Info (like tiket.com) -->
 <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-bottom:32px;">
 
@@ -73,9 +79,17 @@ $tab = $_GET['tab'] ?? 'ringkasan';
             $remaining  = $event->capacity - $soldFromTickets;
             ?>
             <p style="font-size:0.82rem;color:var(--blue-deep);font-weight:600;margin-bottom:10px;">
-                <?= $remaining > 0 ? "✅ Tickets are available—buy them before they sell out!" : "🚫 Tickets are sold out!" ?>
+                <?= Event::hasStarted($event->event_date) ? "⏱️ This event has started. Ticket sales are closed." : ($remaining > 0 ? "✅ Tickets are available—buy them before they sell out!" : "🚫 Tickets are sold out!") ?>
             </p>
-            <?php if ($remaining <= 0): ?>
+            <?php if (($event->approval_status ?? 'approved') !== 'approved'): ?>
+                <button disabled style="width:100%;padding:10px;background:#CBD5E1;color:#94A3B8;border:none;border-radius:8px;font-weight:700;font-size:0.9rem;cursor:not-allowed;">
+                    Not open for sale yet
+                </button>
+            <?php elseif (Event::hasStarted($event->event_date)): ?>
+                <button disabled style="width:100%;padding:10px;background:#CBD5E1;color:#94A3B8;border:none;border-radius:8px;font-weight:700;font-size:0.9rem;cursor:not-allowed;">
+                    Ticket sales closed
+                </button>
+            <?php elseif ($remaining <= 0): ?>
                 <button disabled style="width:100%;padding:10px;background:#CBD5E1;color:#94A3B8;border:none;border-radius:8px;font-weight:700;font-size:0.9rem;cursor:not-allowed;">
                     🚫 Tickets are sold out
                 </button>

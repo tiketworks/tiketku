@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../models/Payment.php';
 require_once __DIR__ . '/../models/Ticket.php';
+require_once __DIR__ . '/../helpers/Mailer.php';
 
 /**
  * Payment review (US-09). Admin sees every payment; an organizer only the payments of
@@ -75,6 +76,8 @@ class PaymentController {
             }
             Auth::redirect('controller=payment&action=index&error=save_failed');
         }
+        // US-14: tell the student. Best effort: a mail problem never undoes the confirmation.
+        Mailer::sendTicketConfirmed($this->db, $this->payment->ticket_id);
         Auth::redirect('controller=payment&action=index&success=confirmed');
     }
 
