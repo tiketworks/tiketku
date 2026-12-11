@@ -1,6 +1,8 @@
 # Credentials (copy config/local.example.php to config/local.php)
 config/local.php
 .env
+mail_config.php
+testmail.php
 
 # User uploads (keep the folder via .gitkeep)
 public/uploads/events/*

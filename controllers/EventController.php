@@ -36,7 +36,8 @@ class EventController {
             }
         }
 
-        $stmt   = $this->event->readAll($search, $organizerId);
+        // US-16: the public catalog only lists events the admin approved.
+        $stmt   = $this->event->readAll($search, $organizerId, true);
         $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
         require_once __DIR__ . '/../views/events/index.php';
     }
@@ -50,6 +51,11 @@ class EventController {
         if (!$this->event->readOne()) {
             header("Location: /event_ticketing/public/index.php?controller=event&action=index");
             exit;
+        }
+        // US-16: a pending or rejected event is only visible to the people who manage it.
+        if ($this->event->approval_status !== 'approved'
+            && !(Auth::isLoggedIn() && Auth::canManageEvent($this->event->organizer_id))) {
+            Auth::redirect('controller=event&action=index&error=event_not_open');
         }
         (new Ticket($this->db))->expirePending();
         $event      = $this->event;
@@ -74,6 +80,8 @@ class EventController {
             $this->event->price           = $_POST['price'];
             // Organizers always create events for their own organization (never trust the form).
             $this->event->organizer_id    = Auth::isAdmin() ? $_POST['organizer_id'] : Auth::organizerId();
+            // US-16: events of organizers wait for the admin; events made by the admin are approved at once.
+            $this->event->approval_status = Auth::isAdmin() ? 'approved' : 'pending';
 
             // Handle upload foto
             $this->event->image_url = $_POST['image_url'] ?? '';
@@ -103,7 +111,11 @@ class EventController {
                         throw new InvalidArgumentException($saveError);
                     }
                     $this->db->commit();
-                    header("Location: /event_ticketing/public/index.php?controller=event&action=index&success=added");
+                    if (Auth::isAdmin()) {
+                        header("Location: /event_ticketing/public/index.php?controller=event&action=index&success=added");
+                    } else {
+                        header("Location: /event_ticketing/public/index.php?controller=report&action=index&success=submitted");
+                    }
                     exit;
                 } catch (Throwable $e) {
                     if ($this->db->inTransaction()) {
@@ -137,6 +149,7 @@ class EventController {
                 Auth::redirect('controller=event&action=index&error=forbidden');
             }
             $ownerId = $this->event->organizer_id;
+            $wasRejected = ($this->event->approval_status === 'rejected');
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $this->event->name            = $_POST['name'];
@@ -181,6 +194,10 @@ class EventController {
                         if ($saveError) {
                             throw new InvalidArgumentException($saveError);
                         }
+                        // US-16: an organizer who fixes a rejected event sends it back to the admin.
+                        if (!Auth::isAdmin() && $wasRejected) {
+                            $this->event->resubmit($this->event->id);
+                        }
                         $this->db->commit();
                         header("Location: /event_ticketing/public/index.php?controller=event&action=detail&id={$this->event->id}&success=updated");
                         exit;
@@ -219,6 +236,51 @@ class EventController {
             header("Location: /event_ticketing/public/index.php?controller=event&action=index&success=deleted");
             exit;
         }
+    }
+
+    // ── US-16: admin approves or rejects events ─────────────
+    private function requireAdminPost() {
+        if (!Auth::isAdmin()) {
+            Auth::redirect('controller=event&action=index&error=forbidden');
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            Auth::redirect('controller=event&action=approvals');
+        }
+    }
+
+    public function approvals() {
+        if (!Auth::isAdmin()) {
+            Auth::redirect('controller=event&action=index&error=forbidden');
+        }
+        $pending  = $this->event->readByApproval('pending');
+        $rejected = $this->event->readByApproval('rejected');
+        require_once __DIR__ . '/../views/events/approvals.php';
+    }
+
+    public function approve() {
+        $this->requireAdminPost();
+        $id = (int) ($_GET['id'] ?? 0);
+        $this->event->id = $id;
+        if (!$id || !$this->event->readOne() || $this->event->approval_status === 'approved') {
+            Auth::redirect('controller=event&action=approvals&error=not_pending');
+        }
+        $this->event->setApproval($id, 'approved', null);
+        Auth::redirect('controller=event&action=approvals&success=event_approved');
+    }
+
+    public function reject() {
+        $this->requireAdminPost();
+        $id   = (int) ($_GET['id'] ?? 0);
+        $note = mb_substr(trim($_POST['note'] ?? ''), 0, 255);
+        $this->event->id = $id;
+        if (!$id || !$this->event->readOne() || $this->event->approval_status !== 'pending') {
+            Auth::redirect('controller=event&action=approvals&error=not_pending');
+        }
+        if ($note === '') {
+            Auth::redirect('controller=event&action=approvals&error=note_required');
+        }
+        $this->event->setApproval($id, 'rejected', $note);
+        Auth::redirect('controller=event&action=approvals&success=event_rejected');
     }
 
     // Admin sees every organizer; an organizer only sees their own organization.
