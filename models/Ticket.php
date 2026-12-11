@@ -150,6 +150,78 @@ class Ticket {
         return $stmt->rowCount();
     }
 
+    /**
+     * US-17: how many active orders (confirmed, or pending and not expired) this student
+     * already has for this event.
+     */
+    public function activeCountForUser($userId, $eventId) {
+        $stmt = $this->conn->prepare(
+            "SELECT COUNT(*) FROM " . $this->table_name . "
+             WHERE user_id = :uid AND event_id = :eid
+               AND (status = 'confirmed'
+                    OR (status = 'pending' AND (expires_at IS NULL OR expires_at >= NOW())))");
+        $stmt->bindValue(':uid', (int) $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':eid', (int) $eventId, PDO::PARAM_INT);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * The text of a QR code is "CODE|Event|Name" (see the e-ticket). Only the code matters here,
+     * so a scanner may also send the plain code.
+     */
+    public static function codeFromScan($text) {
+        $parts = explode('|', (string) $text, 2);
+        return trim($parts[0]);
+    }
+
+    /**
+     * US-12: check a ticket in at the entrance of one event.
+     * Returns ['result' => ok | already_used | not_found | wrong_event | not_confirmed, 'ticket' => row|null].
+     * The final UPDATE only succeeds while checked_in_at is still NULL, so two scans at the same
+     * moment can never both pass.
+     */
+    public function checkIn($scannedText, $eventId) {
+        $code = self::codeFromScan($scannedText);
+        if ($code === '') {
+            return ['result' => 'not_found', 'ticket' => null];
+        }
+        $stmt = $this->conn->prepare(
+            "SELECT t.id, t.ticket_code, t.status, t.qty, t.event_id, t.checked_in_at,
+                    u.name AS user_name, c.name AS category_name
+             FROM " . $this->table_name . " t
+             LEFT JOIN users u ON t.user_id = u.id
+             LEFT JOIN ticket_categories c ON t.category_id = c.id
+             WHERE t.ticket_code = :code LIMIT 1");
+        $stmt->bindValue(':code', $code);
+        $stmt->execute();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return ['result' => 'not_found', 'ticket' => null];
+        }
+        if ((int) $row['event_id'] !== (int) $eventId) {
+            return ['result' => 'wrong_event', 'ticket' => $row];
+        }
+        if ($row['status'] !== 'confirmed') {
+            return ['result' => 'not_confirmed', 'ticket' => $row];
+        }
+        if ($row['checked_in_at'] !== null) {
+            return ['result' => 'already_used', 'ticket' => $row];
+        }
+
+        $upd = $this->conn->prepare(
+            "UPDATE " . $this->table_name . " SET checked_in_at = NOW()
+             WHERE id = :id AND status = 'confirmed' AND checked_in_at IS NULL");
+        $upd->bindValue(':id', (int) $row['id'], PDO::PARAM_INT);
+        $upd->execute();
+        if ($upd->rowCount() !== 1) {
+            return ['result' => 'already_used', 'ticket' => $row];
+        }
+        $row['checked_in_at'] = date('Y-m-d H:i:s');
+        return ['result' => 'ok', 'ticket' => $row];
+    }
+
     public function updateStatus() {
         $query = "UPDATE " . $this->table_name . " SET status = :status WHERE id = :id";
         $stmt  = $this->conn->prepare($query);

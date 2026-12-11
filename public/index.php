@@ -29,6 +29,10 @@ switch ($controllerName) {
         require_once __DIR__ . '/../controllers/UserController.php';
         $controller = new UserController($db);
         break;
+    case 'report':
+        require_once __DIR__ . '/../controllers/ReportController.php';
+        $controller = new ReportController($db);
+        break;
     default:
         require_once __DIR__ . '/../controllers/EventController.php';
         $controller = new EventController($db);

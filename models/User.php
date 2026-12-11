@@ -13,8 +13,14 @@ class User {
         $this->conn = $db;
     }
 
+    // US-18: every organization has at most this many organizer accounts (3 to 5 are planned).
+    const MAX_ORGANIZER_ACCOUNTS = 5;
+    const MIN_ORGANIZER_ACCOUNTS = 3;
+
     public function readAll() {
-        $query = "SELECT * FROM " . $this->table_name . " ORDER BY name ASC";
+        $query = "SELECT u.*, o.name AS organizer_name FROM " . $this->table_name . " u
+                  LEFT JOIN organizers o ON u.organizer_id = o.id
+                  ORDER BY u.name ASC";
         $stmt  = $this->conn->prepare($query);
         $stmt->execute();
         return $stmt;
@@ -40,6 +46,86 @@ class User {
             return true;
         }
         return false;
+    }
+
+    /** Number of organizer accounts per organization id, e.g. [1 => 3, 2 => 1]. */
+    public function organizerAccountCounts() {
+        $stmt = $this->conn->query("SELECT organizer_id, COUNT(*) AS n FROM " . $this->table_name . "
+                                    WHERE role = 'organizer' AND organizer_id IS NOT NULL
+                                    GROUP BY organizer_id");
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $out[(int) $r['organizer_id']] = (int) $r['n'];
+        }
+        return $out;
+    }
+
+    /**
+     * US-18: admin creates an organizer account linked to one organization.
+     * Returns ['ok' => true, 'id' => n] or ['ok' => false, 'error' => 'message'].
+     */
+    public function createOrganizerAccount($name, $email, $phone, $password, $organizerId) {
+        $name  = trim(strip_tags((string) $name));
+        $email = trim((string) $email);
+        $phone = trim(strip_tags((string) $phone));
+        $organizerId = (int) $organizerId;
+
+        if ($name === '') {
+            return ['ok' => false, 'error' => 'Please enter a name.'];
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['ok' => false, 'error' => 'Please enter a valid email address.'];
+        }
+        if (strlen((string) $password) < 8) {
+            return ['ok' => false, 'error' => 'The password must be at least 8 characters.'];
+        }
+
+        $ownTransaction = !$this->conn->inTransaction();
+        try {
+            if ($ownTransaction) {
+                $this->conn->beginTransaction();
+            }
+            // Lock the organization row so two admins cannot both add the last free slot.
+            $lock = $this->conn->prepare("SELECT id FROM organizers WHERE id = :id FOR UPDATE");
+            $lock->bindValue(':id', $organizerId, PDO::PARAM_INT);
+            $lock->execute();
+            if (!$lock->fetchColumn()) {
+                throw new InvalidArgumentException('Please choose an organization.');
+            }
+            if ($this->emailExists($email)) {
+                throw new InvalidArgumentException('That email is already registered.');
+            }
+            $count = $this->organizerAccountCounts()[$organizerId] ?? 0;
+            if ($count >= self::MAX_ORGANIZER_ACCOUNTS) {
+                throw new InvalidArgumentException('This organization already has ' . self::MAX_ORGANIZER_ACCOUNTS . ' organizer accounts (the maximum).');
+            }
+
+            $stmt = $this->conn->prepare(
+                "INSERT INTO " . $this->table_name . " (name, email, phone, password, role, organizer_id)
+                 VALUES (:name, :email, :phone, :password, 'organizer', :oid)");
+            $stmt->bindValue(':name', $name);
+            $stmt->bindValue(':email', $email);
+            $stmt->bindValue(':phone', $phone);
+            $stmt->bindValue(':password', password_hash((string) $password, PASSWORD_DEFAULT));
+            $stmt->bindValue(':oid', $organizerId, PDO::PARAM_INT);
+            $stmt->execute();
+            $id = (int) $this->conn->lastInsertId();
+
+            if ($ownTransaction) {
+                $this->conn->commit();
+            }
+            return ['ok' => true, 'id' => $id];
+        } catch (InvalidArgumentException $e) {
+            if ($ownTransaction && $this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            return ['ok' => false, 'error' => $e->getMessage()];
+        } catch (Throwable $e) {
+            if ($ownTransaction && $this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            return ['ok' => false, 'error' => 'The account could not be saved. Please try again.'];
+        }
     }
 
     public function delete() {

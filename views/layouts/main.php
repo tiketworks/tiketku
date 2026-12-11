@@ -346,6 +346,16 @@
                    class="nav-link <?= ($ctrl === 'event' && in_array($action, ['create','edit'])) ? 'active' : '' ?>">+ Event <span class="nav-tag"><?= $roleLabel ?></span></a>
             <?php endif; ?>
 
+            <?php if (Auth::isEventManager()): ?>
+                <a href="/event_ticketing/public/index.php?controller=report&action=index"
+                   class="nav-link <?= ($ctrl === 'report') ? 'active' : '' ?>"><?= Auth::isAdmin() ? 'Recap' : 'My Events' ?> <span class="nav-tag"><?= $roleLabel ?></span></a>
+            <?php endif; ?>
+
+            <?php if (Auth::isAdmin()): ?>
+                <a href="/event_ticketing/public/index.php?controller=event&action=approvals"
+                   class="nav-link <?= ($ctrl === 'event' && in_array($action, ['approvals'])) ? 'active' : '' ?>">Approvals <span class="nav-tag">Admin</span></a>
+            <?php endif; ?>
+
             <?php if (Auth::isAdmin()): ?>
                 <a href="/event_ticketing/public/index.php?controller=user&action=index"
                    class="nav-link <?= ($ctrl === 'user') ? 'active' : '' ?>">Users <span class="nav-tag">Admin</span></a>
@@ -386,6 +396,10 @@ $errorMsgs = [
     'proof_too_large'  => 'The file is too large (maximum 2 MB).',
     'proof_not_allowed'=> 'A proof cannot be uploaded for this order.',
     'proof_save_failed'=> 'The proof could not be saved. Please try again.',
+    'event_not_open'   => 'This event is not open for ticket sales.',
+    'note_required'    => 'Please write a reason when rejecting an event.',
+    'not_pending'      => 'This event has already been decided.',
+    'user_exists'      => 'That email is already registered.',
 ];
 ?>
 <?php if (isset($_GET['error']) && isset($errorMsgs[$_GET['error']])): ?>
@@ -396,7 +410,7 @@ $errorMsgs = [
 
 <?php if (isset($_GET['success'])): ?>
 <div style="max-width:1200px;margin:0 auto;padding:14px 24px 0;">
-    <?php $msgs=['login'=>'Welcome Back!','registered'=>'The account was successfully created!','added'=>'The event was successfully added!','updated'=>'The event was successfully updated!','deleted'=>'The event was successfully deleted.','cancelled'=>'The ticket was successfully canceled.','confirmed'=>'Verified payment!','rejected'=>'Payment declined.','proof_uploaded'=>'Proof uploaded. Please wait for the organizer to verify it.','user_deleted'=>'User deleted.']; ?>
+    <?php $msgs=['login'=>'Welcome Back!','registered'=>'The account was successfully created!','added'=>'The event was successfully added!','updated'=>'The event was successfully updated!','deleted'=>'The event was successfully deleted.','cancelled'=>'The ticket was successfully canceled.','confirmed'=>'Verified payment!','rejected'=>'Payment declined.','proof_uploaded'=>'Proof uploaded. Please wait for the organizer to verify it.','user_deleted'=>'User deleted.','submitted'=>'Event submitted. It will appear in the catalog after the admin approves it.','event_approved'=>'Event approved. It is now in the catalog.','event_rejected'=>'Event rejected. The organizer can see the reason.','organizer_created'=>'Organizer account created.']; ?>
     <div class="alert-success">✓ <?= htmlspecialchars($msgs[$_GET['success']] ?? 'The operation was successful.') ?></div>
 </div>
 <?php endif; ?>

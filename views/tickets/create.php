@@ -147,6 +147,16 @@ $prefill_category_id = $_POST['category_id'] ?? null;
                     </div>
                 </div>
 
+                <!-- US-17: warning + required confirmation for a second active order -->
+                <div id="dupBox" class="alert-error" style="display:<?= (!empty($duplicateWarning)) ? 'block' : 'none' ?>;">
+                    <strong>You already have an active order for this event.</strong>
+                    Buying again creates a second order with its own payment.
+                    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-weight:600;cursor:pointer;">
+                        <input type="checkbox" name="confirm_duplicate" id="dupConfirm" value="1" style="margin-top:3px;">
+                        <span>Yes, I want to create another order for this event.</span>
+                    </label>
+                </div>
+
                 <div class="alert-info">
                     Ticket status <strong>Pending</strong> until the admin verifies the payment. Unpaid orders are cancelled automatically after <strong>24 hours</strong> and the quota is released.
                 </div>
@@ -166,6 +176,20 @@ $prefill_category_id = $_POST['category_id'] ?? null;
 // ── Data from the server ──
 const CATS = <?= json_encode($categoriesByEvent ?? new stdClass(), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 const PREFILL_CAT = <?= json_encode($prefill_category_id !== null ? (int) $prefill_category_id : null) ?>;
+const ACTIVE = <?= json_encode($activeByEvent ?? new stdClass()) ?>;
+// US-17: show the warning when the chosen event already has an active order of this student.
+function updateDuplicate() {
+    const id  = document.getElementById('eventSelect').value;
+    const dup = !!(id && ACTIVE && ACTIVE[id]);
+    document.getElementById('dupBox').style.display = dup ? 'block' : 'none';
+    const cb = document.getElementById('dupConfirm');
+    cb.required = dup;
+    if (!dup) { cb.checked = false; }
+}
+document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('eventSelect').addEventListener('change', updateDuplicate);
+    updateDuplicate();
+});
 window._unitPrice = 0;
 window._eventPrice = 0;
 window._maxQty = 10;

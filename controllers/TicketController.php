@@ -4,6 +4,7 @@ require_once __DIR__ . '/../models/Event.php';
 require_once __DIR__ . '/../models/Payment.php';
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/../models/TicketCategory.php';
+require_once __DIR__ . '/../helpers/Mailer.php';
 
 class TicketController {
     private $db;
@@ -77,6 +78,18 @@ class TicketController {
                 return;
             }
 
+            // US-16: only approved events can be bought.
+            if ($this->event->approval_status !== 'approved') {
+                $this->renderCreate('This event is not open for ticket sales.', null);
+                return;
+            }
+
+            // Sales close when the event starts.
+            if (Event::hasStarted($this->event->event_date)) {
+                $this->renderCreate('Ticket sales for this event are closed.', null);
+                return;
+            }
+
             // An event with categories needs a valid category of that same event.
             $eventCategories = $this->category->readByEvent($event_id);
             $category = null;
@@ -90,6 +103,15 @@ class TicketController {
                     $this->renderCreate('Please choose a ticket category.', $event_id);
                     return;
                 }
+            }
+
+            // US-17: a second active order for the same event needs an explicit confirmation.
+            $this->ticket->expirePending();
+            $confirmedDuplicate = ($_POST['confirm_duplicate'] ?? '') === '1';
+            if (!$confirmedDuplicate
+                && $this->ticket->activeCountForUser($_SESSION['user_id'], $event_id) > 0) {
+                $this->renderCreate(null, $event_id, true);
+                return;
             }
 
             // Check quota and create the order in one transaction. The category row is locked,
@@ -143,6 +165,7 @@ class TicketController {
                     $this->ticket->status = 'confirmed';
                     $this->ticket->updateStatus();
                     $this->ticket->clearExpiry($ticket_id);
+                    $freeConfirmed = true;
                 }
 
                 $this->db->commit();
@@ -154,6 +177,11 @@ class TicketController {
                 return;
             }
 
+            // US-14: a free order is confirmed straight away, so the student gets the email now.
+            if (!empty($freeConfirmed)) {
+                Mailer::sendTicketConfirmed($this->db, $ticket_id);
+            }
+
             header("Location: /event_ticketing/public/index.php?controller=ticket&action=detail&id=" . $ticket_id);
             exit;
         }
@@ -163,9 +191,14 @@ class TicketController {
     }
 
     /** Loads everything the order form needs and shows it. */
-    private function renderCreate($error = null, $event_id = null) {
-        $evStmt = $this->event->readAll();
+    private function renderCreate($error = null, $event_id = null, $duplicateWarning = false) {
+        $evStmt = $this->event->readAll('', null, true);   // approved events only (US-16)
         $events = $evStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Hide events that have already started (sales are closed).
+        $events = array_values(array_filter($events, function ($ev) {
+            return !Event::hasStarted($ev['event_date']);
+        }));
 
         // Categories with remaining quota per event, for the category dropdown.
         $categoriesByEvent = [];
@@ -180,6 +213,15 @@ class TicketController {
                 ];
             }
             $categoriesByEvent[$ev['id']] = $list;
+        }
+
+        // US-17: how many active orders this student already has per event.
+        $activeByEvent = [];
+        foreach ($events as $ev) {
+            $n = $this->ticket->activeCountForUser($_SESSION['user_id'], $ev['id']);
+            if ($n > 0) {
+                $activeByEvent[(int) $ev['id']] = $n;
+            }
         }
 
         $maxQty = 10;

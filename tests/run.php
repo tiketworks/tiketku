@@ -19,7 +19,7 @@ function t_eq($expected, $actual, string $name): void {
 }
 function t_skip(string $name): void { $GLOBALS['t_skip']++; echo "  SKIP  $name\n"; }
 
-foreach (['AuthTest.php', 'CategoryFormTest.php', 'QuotaTest.php'] as $file) {
+foreach (['AuthTest.php', 'CategoryFormTest.php', 'QuotaTest.php', 'HelpersTest.php', 'Sprint3Test.php'] as $file) {
     echo "\n== $file ==\n";
     try {
         require __DIR__ . '/' . $file;
