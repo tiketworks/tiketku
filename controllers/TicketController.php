@@ -309,24 +309,23 @@ class TicketController {
     }
 
     public function cancel() {
-        if (!isset($_SESSION['user_id'])) {
-            header("Location: /event_ticketing/public/index.php?controller=auth&action=login");
-            exit;
+        if (!Auth::isLoggedIn()) {
+            Auth::redirect('controller=auth&action=login');
         }
-        if (isset($_GET['id'])) {
-            $this->ticket->id = $_GET['id'];
-            $this->ticket->readOne();
-            if ($this->ticket->user_id == $_SESSION['user_id']) {
-                $this->ticket->status = 'cancelled';
-                $this->ticket->updateStatus();
-                // Keep the payment in step with the order (same as the organizer cancel and the 24h expiry).
-                $this->db->prepare("UPDATE payments SET status = 'failed'
-                                    WHERE ticket_id = ? AND status IN ('unpaid', 'submitted', 'rejected')")
-                         ->execute([(int) $this->ticket->id]);
-            }
-            header("Location: /event_ticketing/public/index.php?controller=ticket&action=index&success=cancelled");
-            exit;
+        $id = (int) ($_GET['id'] ?? 0);
+        $this->ticket->id = $id;
+        if (!$id || !$this->ticket->readOne() || (int) $this->ticket->user_id !== (int) $_SESSION['user_id']) {
+            Auth::redirect('controller=ticket&action=index&error=forbidden');
         }
+        $st = $this->db->prepare("UPDATE tickets SET status = 'cancelled' WHERE id = ? AND status = 'pending'");
+        $st->execute([$id]);
+        if ($st->rowCount() !== 1) {
+            Auth::redirect('controller=ticket&action=index&error=not_cancellable');
+        }
+        $this->db->prepare("UPDATE payments SET status = 'failed'
+                            WHERE ticket_id = ? AND status IN ('unpaid','submitted','rejected')")
+                 ->execute([$id]);
+        Auth::redirect('controller=ticket&action=index&success=cancelled');
     }
 }
 ?>

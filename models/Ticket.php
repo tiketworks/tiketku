@@ -139,7 +139,7 @@ class Ticket {
             "UPDATE payments p JOIN tickets t ON p.ticket_id = t.id
              SET p.status = 'failed'
              WHERE t.status = 'pending' AND t.expires_at IS NOT NULL AND t.expires_at < NOW()
-               AND p.status = 'unpaid'"
+               AND p.status IN ('unpaid','rejected')"
         )->execute();
 
         $stmt = $this->conn->prepare(

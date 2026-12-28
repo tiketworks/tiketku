@@ -130,12 +130,14 @@
         /* ── FORM ── */
         .form-input {
             width: 100%; padding: 0.6rem 0.9rem;
-            border: 1.5px solid var(--border); border-radius: 8px;
+            border: 1.5px solid #94A3B8; border-radius: 8px;
             background: #fff; font-family: 'Plus Jakarta Sans', sans-serif;
             font-size: 0.88rem; color: var(--ink);
             outline: none; transition: border-color 0.18s, box-shadow 0.18s;
         }
+        .form-input:hover { border-color: #64748B; }
         .form-input:focus { border-color: var(--blue-soft); box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+        .form-input::placeholder { color: #94A3B8; }
         .form-label { display: block; font-size: 0.73rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
 
         /* ── BADGES ── */
@@ -400,6 +402,8 @@ $errorMsgs = [
     'note_required'    => 'Please write a reason when rejecting an event.',
     'not_pending'      => 'This event has already been decided.',
     'user_exists'      => 'That email is already registered.',
+    'has_orders'      => 'This event has active orders and cannot be deleted.',
+	'not_cancellable' => 'Only a pending ticket can be cancelled.',
 ];
 ?>
 <?php if (isset($_GET['error']) && isset($errorMsgs[$_GET['error']])): ?>

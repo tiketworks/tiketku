@@ -38,9 +38,12 @@ switch ($controllerName) {
         $controller = new EventController($db);
 }
 
-if (method_exists($controller, $actionName)) {
+if (is_callable([$controller, $actionName]) && strpos($actionName, '__') !== 0) {
     $controller->{$actionName}();
 } else {
-    echo "Action not found.";
+    http_response_code(404);
+    $content = '<div style="text-align:center;padding:60px 0;"><h1>404</h1><p>Page not found.</p>'
+             . '<a href="?controller=event&action=index" class="btn-primary">Back to Home</a></div>';
+    require __DIR__ . '/../views/layouts/main.php';
 }
 ?>

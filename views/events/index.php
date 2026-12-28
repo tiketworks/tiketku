@@ -74,15 +74,21 @@
     <?php else: ?>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;">
         <?php foreach ($events as $ev):
+            $ended = Event::hasStarted($ev['event_date']);
             $img = !empty($ev['image_url']) ? $ev['image_url']
                  : 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&q=70';
         ?>
-        <div class="event-card">
+        <div class="event-card"<?= $ended ? ' style="opacity:0.72;"' : '' ?>>
             <!-- Gambar -->
             <div class="event-card-banner">
                 <img src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($ev['name']) ?>"
                      onerror="this.src='https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&q=70'">
                 <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(15,23,42,0.55) 0%,transparent 55%);"></div>
+                <?php if ($ended): ?>
+                <div style="position:absolute;top:10px;right:10px;z-index:2;">
+                    <span style="background:#374151;color:#fff;font-size:0.65rem;font-weight:800;letter-spacing:0.06em;padding:3px 9px;border-radius:4px;">ENDED</span>
+                </div>
+                <?php endif; ?>
                 <div style="position:absolute;top:10px;left:10px;">
                     <span style="background:rgba(255,255,255,0.18);backdrop-filter:blur(6px);color:#fff;font-size:0.65rem;font-weight:700;padding:3px 9px;border-radius:4px;border:1px solid rgba(255,255,255,0.2);">
                         <?= htmlspecialchars($ev['organizer_name'] ?? '') ?>
@@ -112,7 +118,7 @@
                         <p style="font-size:1rem;font-weight:800;color:var(--blue-mid);">Rp <?= number_format($ev['price'],0,',','.') ?></p>
                     </div>
                     <a href="?controller=event&action=detail&id=<?= $ev['id'] ?>" class="btn-primary" style="font-size:0.78rem;padding:6px 14px;">
-                        See →
+                        <?= $ended ? 'View' : 'See →' ?>
                     </a>
                 </div>
             </div>
