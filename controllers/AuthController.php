@@ -40,9 +40,19 @@ class AuthController {
             $this->user->name     = $_POST['name'];
             $this->user->email    = $_POST['email'];
             $this->user->phone    = $_POST['phone'];
+            $this->user->phone    = trim((string) $this->user->phone);
             $this->user->password = $_POST['password'];
 
-            if ($this->user->emailExists($this->user->email)) {
+            $phoneDigits = preg_replace('/[\s\-]/', '', (string) $this->user->phone);
+            if (trim((string) $this->user->name) === '') {
+                $error = 'Please enter your full name.';
+            } elseif (!filter_var($this->user->email, FILTER_VALIDATE_EMAIL)) {
+                $error = 'Please enter a valid email address.';
+            } elseif (!preg_match('/^\+?[0-9]{8,15}$/', $phoneDigits)) {
+                $error = 'Please enter a valid phone number (digits only, 8 to 15 digits).';
+            } elseif (strlen((string) $this->user->password) < 8) {
+                $error = 'The password must be at least 8 characters.';
+            } elseif ($this->user->emailExists($this->user->email)) {
                 $error = 'Email already registered.';
             } elseif ($this->user->create()) {
                 session_regenerate_id(true);

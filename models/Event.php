@@ -62,15 +62,15 @@ class Event {
                       approval_status=:approval_status";
         $stmt = $this->conn->prepare($query);
 
-        $this->name            = htmlspecialchars(strip_tags($this->name));
-        $this->event_date      = htmlspecialchars(strip_tags($this->event_date));
-        $this->venue           = htmlspecialchars(strip_tags($this->venue));
-        $this->description     = htmlspecialchars(strip_tags($this->description));
-        $this->image_url       = htmlspecialchars(strip_tags($this->image_url));
-        $this->location_detail = htmlspecialchars(strip_tags($this->location_detail));
-        $this->capacity        = htmlspecialchars(strip_tags($this->capacity));
-        $this->price           = htmlspecialchars(strip_tags($this->price));
-        $this->organizer_id    = htmlspecialchars(strip_tags($this->organizer_id));
+        $this->name            = trim(strip_tags($this->name));
+        $this->event_date      = trim(strip_tags($this->event_date));
+        $this->venue           = trim(strip_tags($this->venue));
+        $this->description     = trim(strip_tags($this->description));
+        $this->image_url       = trim(strip_tags($this->image_url));
+        $this->location_detail = trim(strip_tags($this->location_detail));
+        $this->capacity        = trim(strip_tags($this->capacity));
+        $this->price           = trim(strip_tags($this->price));
+        $this->organizer_id    = trim(strip_tags($this->organizer_id));
         $approval              = in_array($this->approval_status, ['pending', 'approved', 'rejected'], true)
                                  ? $this->approval_status : 'pending';
 
@@ -125,16 +125,16 @@ class Event {
                   WHERE id=:id";
         $stmt = $this->conn->prepare($query);
 
-        $this->name            = htmlspecialchars(strip_tags($this->name));
-        $this->event_date      = htmlspecialchars(strip_tags($this->event_date));
-        $this->venue           = htmlspecialchars(strip_tags($this->venue));
-        $this->description     = htmlspecialchars(strip_tags($this->description));
-        $this->image_url       = htmlspecialchars(strip_tags($this->image_url));
-        $this->location_detail = htmlspecialchars(strip_tags($this->location_detail));
-        $this->capacity        = htmlspecialchars(strip_tags($this->capacity));
-        $this->price           = htmlspecialchars(strip_tags($this->price));
-        $this->organizer_id    = htmlspecialchars(strip_tags($this->organizer_id));
-        $this->id              = htmlspecialchars(strip_tags($this->id));
+        $this->name            = trim(strip_tags($this->name));
+        $this->event_date      = trim(strip_tags($this->event_date));
+        $this->venue           = trim(strip_tags($this->venue));
+        $this->description     = trim(strip_tags($this->description));
+        $this->image_url       = trim(strip_tags($this->image_url));
+        $this->location_detail = trim(strip_tags($this->location_detail));
+        $this->capacity        = trim(strip_tags($this->capacity));
+        $this->price           = trim(strip_tags($this->price));
+        $this->organizer_id    = trim(strip_tags($this->organizer_id));
+        $this->id              = trim(strip_tags($this->id));
 
         $stmt->bindParam(':name',            $this->name);
         $stmt->bindParam(':event_date',      $this->event_date);
@@ -195,7 +195,7 @@ class Event {
     public function delete() {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = ?";
         $stmt  = $this->conn->prepare($query);
-        $this->id = htmlspecialchars(strip_tags($this->id));
+        $this->id = trim(strip_tags($this->id));
         $stmt->bindParam(1, $this->id);
         return $stmt->execute();
     }
