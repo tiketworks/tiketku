@@ -21,10 +21,10 @@ class Report {
                        COALESCE(SUM(CASE WHEN t.status = 'confirmed' THEN t.qty ELSE 0 END), 0) AS sold,
                        COALESCE(SUM(CASE WHEN t.status = 'pending' AND (t.expires_at IS NULL OR t.expires_at >= NOW())
                                          THEN t.qty ELSE 0 END), 0) AS pending_qty,
-                       COALESCE(SUM(CASE WHEN p.status = 'paid' THEN 1 ELSE 0 END), 0) AS confirmed_payments,
+                       COALESCE(SUM(CASE WHEN p.status = 'paid' AND t.status = 'confirmed' THEN 1 ELSE 0 END), 0) AS confirmed_payments,
                        COALESCE(SUM(CASE WHEN t.status = 'confirmed' THEN 1 ELSE 0 END), 0) AS participants,
                        COALESCE(SUM(CASE WHEN t.status = 'confirmed' AND t.checked_in_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS checked_in,
-                       COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount ELSE 0 END), 0) AS revenue
+                       COALESCE(SUM(CASE WHEN p.status = 'paid' AND t.status = 'confirmed' THEN p.amount ELSE 0 END), 0) AS revenue
                 FROM events e
                 LEFT JOIN organizers o ON e.organizer_id = o.id
                 LEFT JOIN tickets t    ON t.event_id = e.id

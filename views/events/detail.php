@@ -189,12 +189,12 @@ $tab = $_GET['tab'] ?? 'ringkasan';
             <h2 style="font-size:1.2rem;font-weight:800;color:var(--ink);margin-bottom:16px;">Detail Event</h2>
             <div style="display:flex;flex-direction:column;gap:14px;">
                 <?php $details = [
-                    ['icon'=>'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>','label'=>'Hari & Tanggal','val'=>date('l, d F Y', strtotime($event->event_date))],
-                    ['icon'=>'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>','label'=>'Waktu','val'=>date('H:i', strtotime($event->event_date)) . ' WIB'],
+                    ['icon'=>'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>','label'=>'Day & Date','val'=>date('l, d F Y', strtotime($event->event_date))],
+                    ['icon'=>'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>','label'=>'Time','val'=>date('H:i', strtotime($event->event_date)) . ' WIB'],
                     ['icon'=>'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>','label'=>'Venue','val'=>$event->venue],
-                    ['icon'=>'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>','label'=>'Penyelenggara','val'=>$event->organizer_name ?? '-'],
-                    ['icon'=>'<path d="M2 6a2 2 0 012-2h16a2 2 0 012 2v2a2 2 0 100 4v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2a2 2 0 100-4V6z"/>','label'=>'Harga Mulai','val'=>'Rp ' . number_format($event->price,0,',','.')],
-                    ['icon'=>'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>','label'=>'Kapasitas','val'=>number_format($event->capacity) . ' orang'],
+                    ['icon'=>'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>','label'=>'Organizer','val'=>$event->organizer_name ?? '-'],
+                    ['icon'=>'<path d="M2 6a2 2 0 012-2h16a2 2 0 012 2v2a2 2 0 100 4v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2a2 2 0 100-4V6z"/>','label'=>'Starting Price','val'=>'Rp ' . number_format($event->price,0,',','.')],
+                    ['icon'=>'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>','label'=>'Capacity','val'=>number_format($event->capacity) . ' people'],
                 ]; ?>
                 <?php foreach ($details as $d): ?>
                 <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--bg);border-radius:10px;">

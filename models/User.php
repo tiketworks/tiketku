@@ -30,9 +30,10 @@ class User {
         $query = "INSERT INTO " . $this->table_name . " SET name=:name, email=:email, phone=:phone, password=:password";
         $stmt  = $this->conn->prepare($query);
 
-        $this->name     = htmlspecialchars(strip_tags($this->name));
-        $this->email    = htmlspecialchars(strip_tags($this->email));
-        $this->phone    = htmlspecialchars(strip_tags($this->phone));
+        // Store plain text. The views escape on output, so escaping here too would show "Ma&#039;ruf".
+        $this->name     = trim(strip_tags($this->name));
+        $this->email    = trim(strip_tags($this->email));
+        $this->phone    = trim(strip_tags($this->phone));
         // Hash the raw password. Never sanitize it first: that would alter what the user typed.
         $this->password = password_hash($this->password, PASSWORD_DEFAULT);
 

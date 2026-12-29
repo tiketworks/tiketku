@@ -98,6 +98,9 @@ class EventController {
             if ($catError) {
                 $uploadError = $catError;
             }
+            if (!$uploadError) {
+                $uploadError = $this->checkRules($catRows, null);
+            }
 
             if (!$uploadError) {
                 try {
@@ -150,6 +153,7 @@ class EventController {
             }
             $ownerId = $this->event->organizer_id;
             $wasRejected = ($this->event->approval_status === 'rejected');
+            $oldDate = $this->event->event_date;
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $this->event->name            = $_POST['name'];
@@ -182,6 +186,9 @@ class EventController {
                 [$catRows, $catError] = TicketCategory::parseForm($_POST);
                 if ($catError) {
                     $uploadError = $catError;
+                }
+                if (!$uploadError) {
+                    $uploadError = $this->checkRules($catRows, $oldDate);
                 }
 
                 if (!$uploadError) {
@@ -231,6 +238,11 @@ class EventController {
             }
             if (!Auth::canManageEvent($this->event->organizer_id)) {
                 Auth::redirect('controller=event&action=index&error=forbidden');
+            }
+            $st = $this->db->prepare("SELECT COUNT(*) FROM tickets WHERE event_id = ? AND status IN ('pending','confirmed')");
+            $st->execute([(int) $this->event->id]);
+            if ((int) $st->fetchColumn() > 0) {
+                Auth::redirect('controller=event&action=detail&id=' . (int) $this->event->id . '&error=has_orders');
             }
             $this->event->delete();
             header("Location: /event_ticketing/public/index.php?controller=event&action=index&success=deleted");
@@ -339,6 +351,19 @@ class EventController {
         }
 
         return ['success' => false, 'error' => 'The file could not be saved. Make sure the folder uploads/events/ is writable.'];
+    }
+    /** Date must be in the future (only when it changed) and category quotas must fit the capacity. */
+    private function checkRules(array $catRows, $oldDate) {
+        $date = $_POST['event_date'] ?? '';
+        $changed = $oldDate === null
+            || date('Y-m-d H:i', strtotime($date)) !== date('Y-m-d H:i', strtotime($oldDate));
+        if ($changed && Event::hasStarted($date)) {
+            return 'The event date must be in the future.';
+        }
+        if (array_sum(array_column($catRows, 'quota')) > (int) ($_POST['capacity'] ?? 0)) {
+            return 'Total category quota cannot exceed the event capacity.';
+        }
+        return null;
     }
 }
 ?>

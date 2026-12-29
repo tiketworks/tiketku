@@ -84,12 +84,10 @@ $totalFailed    = count(array_filter($payments, fn($p) => in_array($p['status'],
                                       onsubmit="return confirm('Verify this payment?');">
                                     <button type="submit" style="background:#D1FAE5;color:#065F46;padding:5px 11px;border-radius:6px;font-size:0.75rem;font-weight:700;border:1px solid #A7F3D0;white-space:nowrap;cursor:pointer;">✓ Confirm</button>
                                 </form>
-                                <form method="post" action="?controller=payment&action=reject&id=<?= (int) $p['id'] ?>" style="margin:0;display:flex;gap:5px;"
-                                      onsubmit="return confirm('Reject this proof? The student will see your reason.');">
-                                    <input type="text" name="reason" required maxlength="255" placeholder="Reason (required)"
-                                           style="padding:5px 8px;border:1px solid #FECACA;border-radius:6px;font-size:0.75rem;width:150px;">
-                                    <button type="submit" style="background:#FEE2E2;color:#991B1B;padding:5px 11px;border-radius:6px;font-size:0.75rem;font-weight:700;border:1px solid #FECACA;white-space:nowrap;cursor:pointer;">✕ Reject</button>
-                                </form>
+                                <button type="button" class="js-reject"
+                                        data-action="?controller=payment&action=reject&id=<?= (int) $p['id'] ?>"
+                                        data-ticket="<?= htmlspecialchars($p['ticket_code'] ?? '') ?>"
+                                        style="background:#FEE2E2;color:#991B1B;padding:5px 11px;border-radius:6px;font-size:0.75rem;font-weight:700;border:1px solid #FECACA;white-space:nowrap;cursor:pointer;">✕ Reject</button>
                             </div>
                         <?php elseif ($canCancel): ?>
                             <?php if ($p['status'] === 'rejected' && !empty($p['reject_reason'])): ?>
@@ -115,4 +113,46 @@ $totalFailed    = count(array_filter($payments, fn($p) => in_array($p['status'],
         </div>
     </div>
 </div>
+
+<!-- Reject pop-up: the reason is only asked here, because it is only required for Reject. -->
+<dialog id="rejectDialog" style="border:none;border-radius:14px;padding:0;max-width:440px;width:92%;box-shadow:0 20px 60px rgba(15,23,42,0.3);">
+    <form method="post" id="rejectForm" style="padding:22px;">
+        <h2 style="font-size:1.15rem;font-weight:800;color:var(--ink);margin-bottom:4px;">Reject payment</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">Ticket <strong id="rejectTicket"></strong>. Please put the reason. The student will see it and can upload a new proof.</p>
+        <label class="form-label" for="rejectReason">Reason <span style="color:var(--danger);">*</span></label>
+        <textarea id="rejectReason" name="reason" class="form-input" rows="3" maxlength="255" required
+                  placeholder="e.g. Transfer proof is not valid / QRIS amount does not match"></textarea>
+        <p id="rejectError" style="display:none;color:var(--danger);font-size:0.78rem;margin-top:6px;">Please put the reason before you confirm.</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+            <button type="button" id="rejectCancel" style="background:#F3F4F6;color:#374151;padding:8px 16px;border-radius:8px;font-size:0.82rem;font-weight:700;border:1px solid #D1D5DB;cursor:pointer;">Back</button>
+            <button type="submit" style="background:#DC2626;color:#fff;padding:8px 16px;border-radius:8px;font-size:0.82rem;font-weight:700;border:none;cursor:pointer;">Confirm reject</button>
+        </div>
+    </form>
+</dialog>
+<script>
+(function () {
+    var dlg = document.getElementById('rejectDialog');
+    var form = document.getElementById('rejectForm');
+    var reason = document.getElementById('rejectReason');
+    var err = document.getElementById('rejectError');
+    document.querySelectorAll('.js-reject').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            form.action = btn.getAttribute('data-action');
+            document.getElementById('rejectTicket').textContent = btn.getAttribute('data-ticket');
+            reason.value = '';
+            err.style.display = 'none';
+            dlg.showModal();
+            reason.focus();
+        });
+    });
+    document.getElementById('rejectCancel').addEventListener('click', function () { dlg.close(); });
+    form.addEventListener('submit', function (e) {
+        if (reason.value.trim() === '') {   // blocks empty or spaces-only reasons
+            e.preventDefault();
+            err.style.display = 'block';
+            reason.focus();
+        }
+    });
+})();
+</script>
 <?php $content = ob_get_clean(); require_once __DIR__ . '/../layouts/main.php'; ?>
